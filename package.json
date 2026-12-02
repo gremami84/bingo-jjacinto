@@ -11,9 +11,9 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:push": "supabase db push",
-    "db:push:dry": "supabase db push --dry-run",
-    "db:types": "supabase gen types typescript --project-id <TU_PROJECT_REF> > src/types/database.ts",
+    "db:push": "supabase db push --remote",
+    "db:push:dry": "supabase db push --dry-run --remote",
+    "db:types": "supabase gen types typescript --project-id wynzcsemhukpjskkyeyz > src/types/database.ts",
     "db:seed": "supabase db seed"
   },
   "dependencies": {

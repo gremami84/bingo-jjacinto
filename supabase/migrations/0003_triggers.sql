@@ -32,14 +32,26 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-    v_carton RECORD;
-    v_evento RECORD;
+    v_carton_id UUID;
+    v_carton_numero INT;
+    v_carton_matriz JSONB;
+    v_carton_matriz_hash TEXT;
+    v_carton_origen TEXT;
+    v_carton_estado_confianza TEXT;
+    v_carton_confianza NUMERIC(5,2);
+    v_carton_codigo_qr TEXT;
+    v_evento_serie TEXT;
+    v_evento_id UUID;
     v_bolillas INT[];
     v_resultado JSONB;
 BEGIN
     -- Buscar el cartón por código QR
-    SELECT c.*, e.serie, e.id AS evento_id
-    INTO v_carton, v_evento
+    SELECT c.id, c.numero_carton, c.matriz, c.matriz_hash, c.origen,
+           c.estado_confianza_ocr, c.confianza_ocr_porcentaje, c.codigo_qr,
+           e.serie, e.id
+    INTO v_carton_id, v_carton_numero, v_carton_matriz, v_carton_matriz_hash,
+         v_carton_origen, v_carton_estado_confianza, v_carton_confianza,
+         v_carton_codigo_qr, v_evento_serie, v_evento_id
     FROM public.cartones c
     JOIN public.eventos e ON e.id = c.evento_id
     WHERE c.codigo_qr = validar_carton.codigo_qr
@@ -56,7 +68,7 @@ BEGIN
     SELECT ARRAY_AGG(numero_bolilla ORDER BY orden_salida)
     INTO v_bolillas
     FROM public.sorteo_bolillas
-    WHERE evento_id = v_evento.evento_id;
+    WHERE evento_id = v_evento_id;
 
     v_bolillas := COALESCE(v_bolillas, '{}');
 
@@ -64,16 +76,16 @@ BEGIN
     v_resultado := jsonb_build_object(
         'existe', true,
         'carton', jsonb_build_object(
-            'id', v_carton.id,
-            'numero_carton', v_carton.numero_carton,
-            'matriz', v_carton.matriz,
-            'matriz_hash', v_carton.matriz_hash,
-            'origen', v_carton.origen,
-            'estado_confianza_ocr', v_carton.estado_confianza_ocr,
-            'confianza_ocr_porcentaje', v_carton.confianza_ocr_porcentaje,
-            'codigo_qr', v_carton.codigo_qr
+            'id', v_carton_id,
+            'numero_carton', v_carton_numero,
+            'matriz', v_carton_matriz,
+            'matriz_hash', v_carton_matriz_hash,
+            'origen', v_carton_origen,
+            'estado_confianza_ocr', v_carton_estado_confianza,
+            'confianza_ocr_porcentaje', v_carton_confianza,
+            'codigo_qr', v_carton_codigo_qr
         ),
-        'serie', v_evento.serie,
+        'serie', v_evento_serie,
         'bolillas_sorteadas', v_bolillas,
         'total_bolillas', array_length(v_bolillas, 1)
     );
