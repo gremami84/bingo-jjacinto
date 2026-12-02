@@ -6,9 +6,10 @@ import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { EventsPage } from './pages/Events';
 import { GeneratorPage } from './pages/Generator';
+import { ValidatorPage } from './pages/Validator';
 import { AppLayoutProvider } from './components/AppLayout';
 
-// Placeholder pages for FASE 2+ (will be implemented in later phases)
+// Sorteo en Vivo (FASE 4 - placeholder)
 function SorteoPage() {
   return (
     <div className="p-6 max-w-4xl mx-auto">
@@ -20,22 +21,6 @@ function SorteoPage() {
         <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">Sorteo en Vivo</h2>
         <p className="text-slate-500 dark:text-slate-400 mb-6">Módulo en desarrollo (FASE 4)</p>
         <p className="text-sm text-slate-400 dark:text-slate-500">Bolillero animado, auto-sorteo, Flashboard 1-90, modo proyección Smart TV</p>
-      </div>
-    </div>
-  );
-}
-
-function ValidadorPage() {
-  return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <div className="bg-white dark:bg-slate-800 rounded-xl p-12 text-center border border-slate-200 dark:border-slate-700">
-        <svg className="w-16 h-16 mx-auto text-slate-300 dark:text-slate-600 mb-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-          <polyline points="22 4 12 14.01 9 11.01" />
-        </svg>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">Validador de Cartones</h2>
-        <p className="text-slate-500 dark:text-slate-400 mb-6">Módulo en desarrollo (FASE 5)</p>
-        <p className="text-sm text-slate-400 dark:text-slate-500">Búsqueda por nº cartón/QR, cartón visual con aciertos tachados, faltantes línea/bingo</p>
       </div>
     </div>
   );
@@ -119,7 +104,7 @@ export default function App() {
                             <Route path="/eventos" element={<EventsPage />} />
                             <Route path="/generador" element={<GeneratorPage />} />
                             <Route path="/sorteo" element={<SorteoPage />} />
-                            <Route path="/validador" element={<ValidadorPage />} />
+                            <Route path="/validador" element={<ValidatorPage />} />
                             <Route path="/jugadores" element={<JugadoresPage />} />
                         </Route>
                         

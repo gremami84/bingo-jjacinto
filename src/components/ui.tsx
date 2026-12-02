@@ -2,7 +2,7 @@
 import * as React from 'react';
 
 interface ButtonProps {
-    variant?: 'default' | 'destructive' | 'outline' | 'ghost' | 'link' | 'primary' | 'secondary';
+    variant?: 'default' | 'destructive' | 'outline' | 'ghost' | 'link' | 'primary' | 'secondary' | 'gold';
     size?: 'default' | 'sm' | 'lg';
     className?: string;
     children: React.ReactNode;
@@ -20,6 +20,7 @@ const variantClasses = {
     link: 'text-slate-900 underline-offset-4 hover:underline dark:text-slate-100',
     primary: 'bg-primary text-white hover:bg-blue-600 dark:hover:bg-blue-700',
     secondary: 'bg-secondary text-white hover:bg-red-600 dark:hover:bg-red-700',
+    gold: 'bg-yellow-500 text-white hover:bg-yellow-600 dark:bg-yellow-600 dark:hover:bg-yellow-700',
 };
 
 const sizeClasses = {

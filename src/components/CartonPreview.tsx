@@ -1,7 +1,7 @@
 /** Componente de vista previa de cartón estilo papel Bingo 3x9 */
 interface CartonPreviewProps {
     numero: number;
-    matriz: (number | null)[][];
+    matriz: (number | null)[][] | readonly (readonly (number | null)[])[];
     qrCode: string;
     serie: string;
 }
