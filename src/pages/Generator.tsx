@@ -1,13 +1,18 @@
-/** Página del generador de cartones y vista previa */
+/** Página del generador de cartones y vista previa estilo papel */
 import React from 'react';
-import { useEventos, useCartones } from '../lib/hooks';
+import { useEventos } from '../lib/hooks';
+import { useCartones } from '../lib/hooks';
 import { generarPDFBingo } from '../lib/pdf';
-import { Button, Input } from '../components/ui';
+import { Button, ClearableInput, Dialog } from '../components/ui';
+import { CartonPreview } from '../components/CartonPreview';
+import type { CartonPagina, Hoja } from '../types';
 
 export function GeneratorPage() {
     const { obtenerEventoActivo } = useEventos();
     const { cartones, cargando, error, generarLote } = useCartones();
     const [cantidadHojas, setCantidadHojas] = React.useState(1);
+    const [reiniciarConfirmado, setReiniciarConfirmado] = React.useState(false);
+    const [mostrarReiniciarModal, setMostrarReiniciarModal] = React.useState(false);
 
     const eventoActivo = obtenerEventoActivo();
     const totalCartones = cartones.length;
@@ -16,14 +21,22 @@ export function GeneratorPage() {
 
     const handleGenerar = async () => {
         if (!eventoActivo) return;
-        await generarLote(eventoActivo.id, cantidadHojas);
+        
+        if (reiniciarConfirmado) {
+            // Generar reemplazando cartones anteriores
+            await generarLote(eventoActivo.id, cantidadHojas, true);
+            setReiniciarConfirmado(false);
+        } else {
+            // Generar acumulando (default)
+            await generarLote(eventoActivo.id, cantidadHojas, false);
+        }
     };
 
     const handleExportar = async () => {
         if (!eventoActivo || cartones.length === 0) return;
 
         // Preparar datos para el PDF
-        const cartonesParaPdf = cartones.map(c => ({
+        const cartonesParaPdf: CartonPagina[] = cartones.map(c => ({
             numero_carton: c.numero_carton,
             numeros: c.matriz ? JSON.parse(c.matriz) : [],
             codigo_qr: c.codigo_qr || '',
@@ -31,7 +44,7 @@ export function GeneratorPage() {
         }));
 
         // Agrupar en hojas
-        const hojas = [];
+        const hojas: Hoja[] = [];
         for (let h = 0; h < totalHojasCalculado; h++) {
             const inicio = h * cartonesPorHoja;
             hojas.push({
@@ -44,9 +57,22 @@ export function GeneratorPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `bingo-${eventoActivo.serie}.pdf`;
+        a.download = `bingo-${eventoActivo.serie}-${new Date().toISOString().split('T')[0]}.pdf`;
         a.click();
         URL.revokeObjectURL(url);
+    };
+
+    const handleReiniciarSerie = () => {
+        setMostrarReiniciarModal(true);
+    };
+
+    const handleConfirmarReiniciar = async () => {
+        setMostrarReiniciarModal(false);
+        setReiniciarConfirmado(true);
+    };
+
+    const handleCancelarReiniciar = () => {
+        setMostrarReiniciarModal(false);
     };
 
     if (cargando) {
@@ -77,7 +103,8 @@ export function GeneratorPage() {
                 </div>
             ) : (
                 <>
-                    <div className="bg-white dark:bg-slate-800 rounded-lg p-6 shadow-sm border border-slate-200 dark:border-slate-700 mb-6">
+                    {/* Header de evento y estadísticas */}
+                    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 mb-6">
                         <div className="grid md:grid-cols-2 gap-6">
                             <div>
                                 <p className="text-sm text-slate-500 dark:text-slate-400">Evento activo</p>
@@ -85,22 +112,23 @@ export function GeneratorPage() {
                                     {eventoActivo.nombre_evento}
                                 </h2>
                                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                                    Serie: {eventoActivo.serie} | Estado: {eventoActivo.estado}
+                                    Serie: <span className="font-mono">{eventoActivo.serie}</span> | Estado: {eventoActivo.estado}
                                 </p>
                             </div>
                             <div>
                                 <p className="text-sm text-slate-500 dark:text-slate-400">Cartones generados</p>
-                                <h2 className="text-2xl font-bold text-primary">
-                                    {totalCartones}
+                                <h2 className="text-3xl font-bold text-primary">
+                                    {totalCartones.toLocaleString()}
                                 </h2>
                                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                                    {totalHojasCalculado} hojas A4
+                                    {totalHojasCalculado} hojas A4 listas
                                 </p>
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 rounded-lg p-6 shadow-sm border border-slate-200 dark:border-slate-700 mb-6">
+                    {/* Formulario de generación */}
+                    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 mb-6">
                         <h3 className="font-semibold mb-4 text-slate-900 dark:text-slate-100">
                             Generar nuevos cartones
                         </h3>
@@ -109,7 +137,7 @@ export function GeneratorPage() {
                                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
                                     Cantidad de hojas (1-2000)
                                 </label>
-                                <Input
+                                <ClearableInput
                                     type="number"
                                     min={1}
                                     max={2000}
@@ -128,6 +156,12 @@ export function GeneratorPage() {
                             </Button>
                             <Button 
                                 variant="outline" 
+                                onClick={handleReiniciarSerie}
+                            >
+                                Reiniciar Serie
+                            </Button>
+                            <Button 
+                                variant="secondary" 
                                 onClick={handleExportar}
                                 disabled={cartones.length === 0}
                             >
@@ -136,33 +170,57 @@ export function GeneratorPage() {
                         </div>
                     </div>
 
+                    {/* Mensajes de error */}
                     {error && (
                         <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg dark:bg-red-900/30 dark:text-red-300">
                             {error}
                         </div>
                     )}
 
+                    {/* Vista previa estilo papel - solo cuando se genera algo */}
                     {cartones.length > 0 && (
-                        <div className="bg-white dark:bg-slate-800 rounded-lg p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                            <h3 className="font-semibold mb-4 text-slate-900 dark:text-slate-100">
-                                Vista previa (últimos 12 cartones)
-                            </h3>
+                        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+                                    Vista previa del cartón
+                                </h3>
+                                <div className="text-xs text-slate-500 dark:text-slate-400">
+                                    Total: {totalCartones.toLocaleString()} cartones • Serie: {eventoActivo.serie}
+                                </div>
+                            </div>
+                            
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                {cartones.slice(-12).map(c => (
-                                    <div key={c.id ?? c.numero_carton} className="border border-slate-200 dark:border-slate-700 rounded p-3">
-                                        <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                                            Cartón #{c.numero_carton}
-                                        </p>
-                                        <p className="text-xs text-slate-400 dark:text-slate-500">
-                                            Hash: {c.matriz_hash.substring(0, 12)}...
-                                        </p>
-                                    </div>
+                                {cartones.slice(-3).map(c => (
+                                    <CartonPreview
+                                        key={c.id ?? c.numero_carton}
+                                        numero={c.numero_carton}
+                                        matriz={c.matriz ? JSON.parse(c.matriz) : []}
+                                        qrCode={c.codigo_qr || ''}
+                                        serie={eventoActivo.serie}
+                                    />
                                 ))}
                             </div>
                         </div>
                     )}
                 </>
             )}
+
+            {/* Modal Reiniciar Serie */}
+            <Dialog
+                open={mostrarReiniciarModal}
+                onOpenChange={setMostrarReiniciarModal}
+                title="Reiniciar serie"
+                description="¿Estás seguro? Al reiniciar se eliminarán TODOS los cartones generados anteriormente y la numeración comenzará desde el 1. Esta acción no se puede deshacer."
+            >
+                <div className="flex justify-end gap-2 mt-6">
+                    <Button variant="outline" onClick={handleCancelarReiniciar}>
+                        Cancelar
+                    </Button>
+                    <Button variant="destructive" onClick={handleConfirmarReiniciar}>
+                        ¡Sí, reiniciar!
+                    </Button>
+                </div>
+            </Dialog>
         </div>
     );
 }
