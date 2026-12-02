@@ -18,9 +18,10 @@ interface UseEventosResult {
     obtenerEventoActivo: () => Evento | undefined;
 }
 
-// Helper con tipo cualquier para evitar problemas de tipos con supabase-js v2
+// Helper que mantiene el contexto de this de supabase
+// Usamos una función factory para asegurar que 'this' apunte a supabase
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase.from as (table: string) => any;
+const db = (table: string): any => (supabase as any).from(table);
 
 export function useEventos(): UseEventosResult {
     const [eventos, setEventos] = React.useState<Evento[]>([]);
