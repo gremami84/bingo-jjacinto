@@ -1,7 +1,7 @@
-/** Hooks principales para gestión de eventos y cartones - versión simplificada */
+/** Hooks principales para gestión de eventos y cartones - versión compatible con Supabase JS v2 */
 import * as React from 'react';
 import { supabase } from '../lib/supabaseClient';
-import type { Evento, Carton } from '../types';
+import type { Evento, Carton, Organizador } from '../types';
 
 // ============================================
 // useEventos - CRUD de eventos
@@ -18,17 +18,39 @@ interface UseEventosResult {
     obtenerEventoActivo: () => Evento | undefined;
 }
 
+// Helper con tipo cualquier para evitar problemas de tipos con supabase-js v2
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const db = supabase.from as (table: string) => any;
+
 export function useEventos(): UseEventosResult {
     const [eventos, setEventos] = React.useState<Evento[]>([]);
     const [cargando, setCargando] = React.useState(true);
     const [error, setError] = React.useState<string | null>(null);
 
+    /**
+     * Obtiene el organizador_id del usuario autenticado.
+     */
+    const obtenerOrganizadorId = React.useCallback(async (): Promise<string | null> => {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user?.id) return null;
+        
+        const { data, error: err } = await db('organizadores')
+            .select('id')
+            .eq('user_id', user.id)
+            .single();
+        
+        if (err || !data) {
+            console.error('Error obteniendo organizador_id:', err);
+            return null;
+        }
+        return (data as Organizador).id;
+    }, []);
+
     const cargarEventos = React.useCallback(async () => {
         setCargando(true);
         setError(null);
         try {
-            const { data, error: err } = await supabase
-                .from('eventos')
+            const { data, error: err } = await db('eventos')
                 .select('*')
                 .order('creado_en', { ascending: false });
             if (err) throw err;
@@ -45,18 +67,26 @@ export function useEventos(): UseEventosResult {
     }, [cargarEventos]);
 
     const crearEvento = React.useCallback(async (nombre: string, serie: string): Promise<Evento> => {
-        const { data, error: err } = await supabase
-            .from('eventos')
-            .insert({ nombre_evento: nombre, serie })
+        // Obtener el organizador_id del usuario actual
+        const organizadorId = await obtenerOrganizadorId();
+        if (!organizadorId) {
+            throw new Error('No se encontró el perfil de organizador. Inicia sesión nuevamente.');
+        }
+
+        const { data, error: err } = await db('eventos')
+            .insert({ 
+                nombre_evento: nombre, 
+                serie,
+                organizador_id: organizadorId
+            })
             .select('*');
         if (err) throw err;
         await cargarEventos();
         return ((data as Evento[]) ?? [])[0];
-    }, [cargarEventos]);
+    }, [cargarEventos, obtenerOrganizadorId]);
 
     const actualizarEstado = React.useCallback(async (id: string, estado: 'borrador' | 'activo' | 'finalizado'): Promise<void> => {
-        const { error: err } = await supabase
-            .from('eventos')
+        const { error: err } = await db('eventos')
             .update({ estado })
             .eq('id', id);
         if (err) throw err;
@@ -64,8 +94,7 @@ export function useEventos(): UseEventosResult {
     }, [cargarEventos]);
 
     const eliminarEvento = React.useCallback(async (id: string): Promise<void> => {
-        const { error: err } = await supabase
-            .from('eventos')
+        const { error: err } = await db('eventos')
             .delete()
             .eq('id', id);
         if (err) throw err;
@@ -108,8 +137,7 @@ export function useCartones(): UseCartonesResult {
         setCargando(true);
         setError(null);
         try {
-            const { data, error: err } = await supabase
-                .from('cartones')
+            const { data, error: err } = await db('cartones')
                 .select('*')
                 .eq('evento_id', eventoId)
                 .order('numero_carton', { ascending: true });
@@ -134,23 +162,19 @@ export function useCartones(): UseCartonesResult {
 
         try {
             if (borrarAnteriores) {
-                await supabase
-                    .from('cartones')
-                    .delete()
-                    .eq('evento_id', eventoId);
+                await db('cartones').delete().eq('evento_id', eventoId);
             }
 
             // Calcular próximo número de cartón disponible
             let proximoNumero = 1;
             if (!borrarAnteriores) {
-                const { data: datosActuales, error: err } = await supabase
-                    .from('cartones')
+                const { data: datosActuales, error: err } = await db('cartones')
                     .select('numero_carton')
                     .eq('evento_id', eventoId)
                     .order('numero_carton', { ascending: false })
                     .limit(1);
-                if (!err && datosActuales && (datosActuales as Carton[]).length) {
-                    proximoNumero = (datosActuales as Carton[])[0].numero_carton + 1;
+                if (!err && datosActuales && datosActuales.length) {
+                    proximoNumero = datosActuales[0].numero_carton + 1;
                 }
             }
 
@@ -175,7 +199,7 @@ export function useCartones(): UseCartonesResult {
             const tamañoLote = 100;
             for (let i = 0; i < inserts.length; i += tamañoLote) {
                 const batch = inserts.slice(i, i + tamañoLote);
-                await supabase.from('cartones').insert(batch);
+                await db('cartones').insert(batch);
             }
 
             await cargarPorEvento(eventoId);
