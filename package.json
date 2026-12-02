@@ -10,7 +10,11 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:push": "supabase db push",
+    "db:push:dry": "supabase db push --dry-run",
+    "db:types": "supabase gen types typescript --project-id <TU_PROJECT_REF> > src/types/database.ts",
+    "db:seed": "supabase db seed"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
