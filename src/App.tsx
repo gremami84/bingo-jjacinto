@@ -7,6 +7,7 @@ import { Dashboard } from './pages/Dashboard';
 import { EventsPage } from './pages/Events';
 import { GeneratorPage } from './pages/Generator';
 import { ValidatorPage } from './pages/Validator';
+import { SorteosPage } from './pages/Sorteos';
 import { AppLayoutProvider } from './components/AppLayout';
 
 // Sorteo en Vivo (FASE 4 - placeholder)
@@ -104,6 +105,7 @@ export default function App() {
                             <Route path="/eventos" element={<EventsPage />} />
                             <Route path="/generador" element={<GeneratorPage />} />
                             <Route path="/sorteo" element={<SorteoPage />} />
+                            <Route path="/historial" element={<SorteosPage />} />
                             <Route path="/validador" element={<ValidatorPage />} />
                             <Route path="/jugadores" element={<JugadoresPage />} />
                         </Route>
