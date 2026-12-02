@@ -8,24 +8,8 @@ import { EventsPage } from './pages/Events';
 import { GeneratorPage } from './pages/Generator';
 import { ValidatorPage } from './pages/Validator';
 import { SorteosPage } from './pages/Sorteos';
+import SorteoPage from './pages/Sorte';
 import { AppLayoutProvider } from './components/AppLayout';
-
-// Sorteo en Vivo (FASE 4 - placeholder)
-function SorteoPage() {
-  return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <div className="bg-white dark:bg-slate-800 rounded-xl p-12 text-center border border-slate-200 dark:border-slate-700">
-        <svg className="w-16 h-16 mx-auto text-slate-300 dark:text-slate-600 mb-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 6v6l4 2" />
-        </svg>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">Sorteo en Vivo</h2>
-        <p className="text-slate-500 dark:text-slate-400 mb-6">Módulo en desarrollo (FASE 4)</p>
-        <p className="text-sm text-slate-400 dark:text-slate-500">Bolillero animado, auto-sorteo, Flashboard 1-90, modo proyección Smart TV</p>
-      </div>
-    </div>
-  );
-}
 
 function JugadoresPage() {
   return (
