@@ -231,3 +231,6 @@ export function useCartones(): UseCartonesResult {
         cargarPorEvento,
     };
 }
+
+// Exportar useSorteo desde el archivo separado
+export { useSorteo } from './useSorteo';
