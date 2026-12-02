@@ -7,7 +7,7 @@ import { Dashboard } from './pages/Dashboard';
 import { EventsPage } from './pages/Events';
 import { GeneratorPage } from './pages/Generator';
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function RequireAuth({ children }: { children: React.ReactNode }) {
     const { user, loading } = useAuth();
 
     if (loading) {
@@ -25,7 +25,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
 }
 
-function GuestOnlyRoute({ children }: { children: React.ReactNode }) {
+function SkipAuth({ children }: { children: React.ReactNode }) {
     const { user, loading } = useAuth();
 
     if (loading) {
@@ -43,46 +43,42 @@ function GuestOnlyRoute({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
 }
 
-function AppRoutes() {
-    return (
-        <Routes>
-            <Route path="/login" element={
-                <GuestOnlyRoute>
-                    <Login />
-                </GuestOnlyRoute>
-            } />
-            
-            <Route element={
-                <ProtectedRoute>
-                    <Dashboard />
-                </ProtectedRoute>
-            }>
-                <Route path="/dashboard" />
-            </Route>
-            
-            <Route path="/eventos" element={
-                <ProtectedRoute>
-                    <EventsPage />
-                </ProtectedRoute>
-            } />
-            
-            <Route path="/generador" element={
-                <ProtectedRoute>
-                    <GeneratorPage />
-                </ProtectedRoute>
-            } />
-            
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-    );
-}
-
 export default function App() {
     return (
         <AuthProvider>
             <Router>
-                <AppRoutes />
+                <Routes>
+                    {/* Rutas para usuarios sin sesión */}
+                    <Route path="/login" element={
+                        <SkipAuth>
+                            <Login />
+                        </SkipAuth>
+                    } />
+                    
+                    {/* Rutas protegidas */}
+                    <Route element={
+                        <RequireAuth>
+                            <Dashboard />
+                        </RequireAuth>
+                    }>
+                        <Route path="/dashboard" />
+                        <Route path="/" />
+                    </Route>
+                    
+                    <Route path="/eventos" element={
+                        <RequireAuth>
+                            <EventsPage />
+                        </RequireAuth>
+                    } />
+                    
+                    <Route path="/generador" element={
+                        <RequireAuth>
+                            <GeneratorPage />
+                        </RequireAuth>
+                    } />
+                    
+                    <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                </Routes>
             </Router>
         </AuthProvider>
     );

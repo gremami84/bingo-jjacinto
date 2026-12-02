@@ -1,5 +1,5 @@
 import { useAuth } from '../lib/auth';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 export function Dashboard() {
     const { user, signOut } = useAuth();
@@ -24,8 +24,22 @@ export function Dashboard() {
                             </span>
                         </div>
                         <div className="flex items-center gap-4">
+                            <nav className="flex items-center gap-4 mr-4">
+                                <Link 
+                                    to="/eventos"
+                                    className="text-sm text-slate-600 dark:text-slate-300 hover:text-primary transition-colors"
+                                >
+                                    Eventos
+                                </Link>
+                                <Link 
+                                    to="/generador"
+                                    className="text-sm text-slate-600 dark:text-slate-300 hover:text-primary transition-colors"
+                                >
+                                    Generador
+                                </Link>
+                            </nav>
                             <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                                <span className="font-medium">{user?.email}</span>
+                                <span className="font-medium">{user?.email?.split('@')[0] || 'Usuario'}</span>
                             </div>
                             <button
                                 onClick={handleSignOut}
@@ -44,20 +58,24 @@ export function Dashboard() {
                     </h2>
                     <p className="text-slate-500 dark:text-slate-400 mb-8 max-w-2xl mx-auto">
                         Bienvenido, {user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Organizador'}.
-                        Aquí gestionarás tus eventos, cartones, sorteos y jugadores.
+                        Usa el menú de arriba para navegar.
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-                        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                            <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Eventos</h3>
-                            <p className="text-slate-500 dark:text-slate-400 text-sm">Crear y gestionar eventos de bingo</p>
-                        </div>
-                        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                            <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Generador</h3>
-                            <p className="text-slate-500 dark:text-slate-400 text-sm">Generar series de cartones 90 bolas</p>
-                        </div>
+                        <Link to="/eventos" className="block">
+                            <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 hover:shadow-md transition-shadow">
+                                <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Eventos</h3>
+                                <p className="text-slate-500 dark:text-slate-400 text-sm">Crear y gestionar eventos de bingo</p>
+                            </div>
+                        </Link>
+                        <Link to="/generador" className="block">
+                            <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 hover:shadow-md transition-shadow">
+                                <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Generador</h3>
+                                <p className="text-slate-500 dark:text-slate-400 text-sm">Generar series de cartones 90 bolas</p>
+                            </div>
+                        </Link>
                         <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
                             <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Sorteo</h3>
-                            <p className="text-slate-500 dark:text-slate-400 text-sm">Bolillero virtual y detección de ganadores</p>
+                            <p className="text-slate-500 dark:text-slate-400 text-sm">Bolillero virtual y detección de ganadores (en desarrollo)</p>
                         </div>
                     </div>
                 </div>
