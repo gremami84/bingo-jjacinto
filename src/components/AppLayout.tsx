@@ -546,6 +546,19 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [alerts, setAlerts] = useState<Array<{ id: string; mensaje: string; tipo: 'linea' | 'bingo' }>>([]);
   const navigate = useNavigate();
 
+  // Callbacks definidos incondicionalmente al inicio del componente
+  const toggleSidebar = useCallback(() => {
+    if (window.innerWidth < 1024) {
+      setSidebarOpen(prev => !prev);
+    } else {
+      setSidebarCollapsed(prev => !prev);
+    }
+  }, []);
+
+  const handleProjectionClick = useCallback(() => {
+    navigate('/sorteo?projection=true');
+  }, [navigate]);
+
   // Suscribirse a ganadores en tiempo real para banner de alertas
   useEffect(() => {
     if (!eventoActivo) return;
@@ -592,18 +605,6 @@ export function AppLayout({ children }: AppLayoutProps) {
   if (!user) {
     return <Outlet />;
   }
-
-  const toggleSidebar = useCallback(() => {
-    if (window.innerWidth < 1024) {
-      setSidebarOpen(prev => !prev);
-    } else {
-      setSidebarCollapsed(prev => !prev);
-    }
-  }, []);
-
-  const handleProjectionClick = useCallback(() => {
-    navigate('/sorteo?projection=true');
-  }, [navigate]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
