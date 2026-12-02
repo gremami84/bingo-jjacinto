@@ -13,6 +13,7 @@ interface UseEventosResult {
     error: string | null;
     refrescar: () => Promise<void>;
     crearEvento: (nombre: string, serie: string) => Promise<Evento>;
+    actualizarEvento: (id: string, nombre: string, serie: string) => Promise<void>;
     actualizarEstado: (id: string, estado: 'borrador' | 'activo' | 'finalizado') => Promise<void>;
     eliminarEvento: (id: string) => Promise<void>;
     obtenerEventoActivo: () => Evento | undefined;
@@ -86,6 +87,14 @@ export function useEventos(): UseEventosResult {
         return ((data as Evento[]) ?? [])[0];
     }, [cargarEventos, obtenerOrganizadorId]);
 
+    const actualizarEvento = React.useCallback(async (id: string, nombre: string, serie: string): Promise<void> => {
+        const { error: err } = await db('eventos')
+            .update({ nombre_evento: nombre, serie })
+            .eq('id', id);
+        if (err) throw err;
+        await cargarEventos();
+    }, [cargarEventos]);
+
     const actualizarEstado = React.useCallback(async (id: string, estado: 'borrador' | 'activo' | 'finalizado'): Promise<void> => {
         const { error: err } = await db('eventos')
             .update({ estado })
@@ -110,6 +119,7 @@ export function useEventos(): UseEventosResult {
         error,
         refrescar: cargarEventos,
         crearEvento,
+        actualizarEvento,
         actualizarEstado,
         eliminarEvento,
         obtenerEventoActivo,
