@@ -121,6 +121,37 @@ export function EventoActivoProvider({ children }: EventoActivoProviderProps) {
           cargarEventos();
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          // Sin filtro: en DELETE el payload viejo no trae `estado`.
+          event: 'DELETE',
+          schema: 'public',
+          table: 'eventos',
+        },
+        async (payload) => {
+          const idBorrado = (payload.old as { id?: string } | null)?.id;
+
+          if (idBorrado && eventoActivo?.id === idBorrado) {
+            // Se borró justo el evento activo: limpiar de inmediato.
+            setEventoActivoState(null);
+            localStorage.removeItem('bingo-evento-activo');
+          } else if (!idBorrado && eventoActivo) {
+            // Sin replica identity completa: revalidar contra la base.
+            const { data, error: err } = await db('eventos')
+              .select('id')
+              .eq('id', eventoActivo.id)
+              .maybeSingle();
+
+            if (!err && !data) {
+              setEventoActivoState(null);
+              localStorage.removeItem('bingo-evento-activo');
+            }
+          }
+
+          await cargarEventos();
+        }
+      )
       .subscribe();
 
     return () => {

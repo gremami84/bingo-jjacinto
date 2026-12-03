@@ -64,13 +64,17 @@ export function SorteosPage() {
     const [ganadores, setGanadores] = React.useState<GanadorVista[]>([]);
     const [cartones, setCartones] = React.useState<CartonRow[]>([]);
     const [cargando, setCargando] = React.useState(true);
+    const [refrescando, setRefrescando] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
     const [detalle, setDetalle] = React.useState<GanadorVista | null>(null);
 
-    React.useEffect(() => {
-        let cancelado = false;
-
-        const cargar = async () => {
+    /**
+     * Carga el historial del evento activo.
+     * `silencioso` evita tapar la pantalla con el spinner en refrescos manuales
+     * o disparados por realtime.
+     */
+    const cargar = React.useCallback(
+        async (silencioso = false) => {
             if (!eventoActivo?.id) {
                 setBolillas([]);
                 setGanadores([]);
@@ -79,7 +83,9 @@ export function SorteosPage() {
                 return;
             }
 
-            setCargando(true);
+            if (silencioso) setRefrescando(true);
+            else setCargando(true);
+
             setError(null);
 
             try {
@@ -101,7 +107,6 @@ export function SorteosPage() {
                 if (resBolillas.error) throw resBolillas.error;
                 if (resCartones.error) throw resCartones.error;
                 if (resGanadores.error) throw resGanadores.error;
-                if (cancelado) return;
 
                 const listaCartones = (resCartones.data ?? []) as CartonRow[];
                 const numeroPorCarton = new Map(listaCartones.map((c) => [c.id, c.numero_carton]));
@@ -115,20 +120,57 @@ export function SorteosPage() {
                     }))
                 );
             } catch (e) {
-                if (cancelado) return;
                 console.error('Error cargando historial:', e);
                 setError('No se pudo cargar el historial del evento.');
             } finally {
-                if (!cancelado) setCargando(false);
+                if (silencioso) setRefrescando(false);
+                else setCargando(false);
             }
-        };
+        },
+        [eventoActivo?.id]
+    );
 
-        cargar();
+    React.useEffect(() => {
+        void cargar();
+    }, [cargar]);
+
+    // Actualización en vivo: bolillas nuevas y ganadores del evento activo.
+    React.useEffect(() => {
+        const eventoId = eventoActivo?.id;
+        if (!eventoId) return;
+
+        const canal = supabase
+            .channel(`historial-${eventoId}`)
+            .on(
+                'postgres_changes',
+                {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'sorteo_bolillas',
+                    filter: `evento_id=eq.${eventoId}`,
+                },
+                () => {
+                    void cargar(true);
+                }
+            )
+            .on(
+                'postgres_changes',
+                {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'ganadores',
+                    filter: `evento_id=eq.${eventoId}`,
+                },
+                () => {
+                    void cargar(true);
+                }
+            )
+            .subscribe();
 
         return () => {
-            cancelado = true;
+            supabase.removeChannel(canal);
         };
-    }, [eventoActivo?.id]);
+    }, [eventoActivo?.id, cargar]);
 
     const linea = ganadores.filter((g) => g.tipo_premio === 'linea').length;
     const bingos = ganadores.filter((g) => g.tipo_premio === 'bingo').length;
@@ -207,6 +249,14 @@ export function SorteosPage() {
                         description="Resumen del sorteo del evento activo"
                         actions={
                             <>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => void cargar(true)}
+                                    disabled={refrescando}
+                                >
+                                    {refrescando ? 'Actualizando…' : 'Refrescar'}
+                                </Button>
                                 <Button
                                     variant="secondary"
                                     size="sm"

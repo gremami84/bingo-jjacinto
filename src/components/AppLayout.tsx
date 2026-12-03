@@ -696,8 +696,8 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="mx-auto w-full max-w-6xl p-4 sm:p-5 lg:p-6">{children}</div>
       </main>
 
-      {/* Alert Banners (apilables, uno debajo del otro) */}
-      <div className="pointer-events-none fixed inset-x-0 top-[calc(4rem+0.5rem)] z-[70] flex flex-col items-center gap-2 px-4 sm:top-[calc(4rem+1rem)]">
+      {/* Alert Banners (apilables, uno debajo del otro; por encima de la proyección TV) */}
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(4rem+0.5rem)] z-[85] flex flex-col items-center gap-2 px-4 sm:top-[calc(4rem+1rem)]">
         {alerts.map((alert) => (
           <AlertBanner
             key={alert.id}

@@ -246,6 +246,72 @@ export function useSorteo({ eventoId }: UseSorteoProps) {
         };
     }, [recargar]);
 
+    // --- Sincronización en vivo (otras pestañas / otros operadores) ---
+
+    /** Recarga solo los ganadores (los inserta otro dispositivo o el validador). */
+    const refrescarGanadores = useCallback(async (): Promise<void> => {
+        if (!eventoId) return;
+        const filas = await cargarCartones(eventoId);
+        const ganadores = await cargarGanadores(eventoId, filas);
+        setEstado((prev) => ({ ...prev, ganadores }));
+    }, [eventoId, cargarCartones, cargarGanadores]);
+
+    /**
+     * Aplica una bolilla sorteada en otro dispositivo.
+     * - Deduplica por número (el eco del propio INSERT también llega).
+     * - Nunca retrocede `proximoOrdenRef` (protege `unique_evento_orden`).
+     * - No toca `estaEnCurso`: es una intención por dispositivo.
+     */
+    const aplicarBolillaRemota = useCallback((numero: NumeroBingo, orden: number): void => {
+        proximoOrdenRef.current = Math.max(proximoOrdenRef.current, orden + 1);
+
+        setEstado((prev) => {
+            if (prev.bolillas.includes(numero)) return prev;
+            return {
+                ...prev,
+                bolillas: [...prev.bolillas, numero],
+                bolillaActual: numero,
+            };
+        });
+    }, []);
+
+    useEffect(() => {
+        if (!eventoId) return;
+
+        const canal = supabase
+            .channel(`sorteo-vivo-${eventoId}`)
+            .on(
+                'postgres_changes',
+                {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'sorteo_bolillas',
+                    filter: `evento_id=eq.${eventoId}`,
+                },
+                (payload) => {
+                    const fila = payload.new as { numero_bolilla: number; orden_salida: number };
+                    aplicarBolillaRemota(fila.numero_bolilla, fila.orden_salida);
+                }
+            )
+            .on(
+                'postgres_changes',
+                {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'ganadores',
+                    filter: `evento_id=eq.${eventoId}`,
+                },
+                () => {
+                    void refrescarGanadores();
+                }
+            )
+            .subscribe();
+
+        return () => {
+            supabase.removeChannel(canal);
+        };
+    }, [eventoId, aplicarBolillaRemota, refrescarGanadores]);
+
     // --- Cruce de premios con el motor matemático ---
 
     const registrarGanadores = useCallback(
