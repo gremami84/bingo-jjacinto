@@ -41,6 +41,7 @@ export function GeneratorPage() {
             numeros: c.matriz ? JSON.parse(c.matriz) : [],
             codigo_qr: c.codigo_qr || '',
             serie: eventoActivo.serie,
+            matriz_hash: c.matriz_hash,
         }));
 
         // Agrupar en hojas

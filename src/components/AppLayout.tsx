@@ -1,6 +1,6 @@
 /** Layout principal de la aplicación: Sidebar + Header + Banner de alertas */
 import { useState, useEffect, useCallback, ReactNode, useRef } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../hooks/useTheme';
 import { useEventoActivo } from '../hooks/useEventoActivo';
@@ -602,8 +602,11 @@ export function AppLayout({ children }: AppLayoutProps) {
     );
   }
 
+  // Sin sesión: renderizar las rutas hijas (ej. /login) sin el shell del panel.
+  // No usar <Outlet /> acá: AppLayout envuelve a <Routes>, así que ese Outlet
+  // no tiene contexto de ruta y devolvería null (pantalla en blanco).
   if (!user) {
-    return <Outlet />;
+    return <>{children}</>;
   }
 
   return (

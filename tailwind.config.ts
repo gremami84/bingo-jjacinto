@@ -6,6 +6,22 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Alias de primer nivel: los componentes usan bg-primary / text-gold /
+        // border-secondary / ring-primary, etc. Apuntan a la misma paleta que bingo.*
+        primary: {
+          DEFAULT: '#4A90E2',
+          hover: '#357ABD',
+          light: '#DBEAFE',
+        },
+        secondary: {
+          DEFAULT: '#D0021B',
+          hover: '#A80116',
+          light: '#FEE2E2',
+        },
+        gold: {
+          DEFAULT: '#F5A623',
+          light: '#FFC84D',
+        },
         bingo: {
           primary: '#4A90E2',
           'primary-hover': '#357ABD',

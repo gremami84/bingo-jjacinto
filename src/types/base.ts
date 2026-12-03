@@ -166,6 +166,8 @@ export interface CartonPagina {
     numeros: (NumeroBingo | null)[][];
     codigo_qr: string;
     serie: string;
+    /** SHA-256 de la matriz; si viene, se imprime tal cual en el pie del cartón. */
+    matriz_hash?: string;
 }
 
 export interface Hoja {

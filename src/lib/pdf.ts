@@ -1,27 +1,56 @@
-/** Generador de PDF para hojas de bingo A4 */
+/**
+ * Generador de PDF A4 para cartones de bingo (6 por hoja: 2 columnas x 3 filas).
+ *
+ * Layout de cada cartón, en bandas que NUNCA se solapan:
+ *   [ header: CARTÓN N° / SERIE ]   [ QR ]
+ *   [ grilla 3x9 ]
+ *   [ pie: hash ]
+ */
 import { jsPDF } from 'jspdf';
 import type { CartonPagina, Hoja } from '../types';
 
-// Cartón individual dimensions
-const ANCHO_CARTON = 90; // cells x 10px + margins
-const ALTO_CARTON = 150;
+// =====================================================
+// GEOMETRÍA A4 (210 x 297 mm)
+// =====================================================
 
-// Grid: 3 filas x 2 columnas de cartones por hoja (6 total)
+// Márgenes de hoja
+const MARGEN_IX = 10;   // mm
+const MARGEN_SUP = 12;  // mm
+
+// 2 columnas x 3 filas
 const CARTONES_POR_HOJA = 6;
-const FILAS_HOJA = 3;
 const COLUMNAS_HOJA = 2;
 
-// Celdas: 9 columnas x 3 filas
-const TAM_CELDA_ANCHO = 8;
-const TAM_CELDA_ALTO = 35;
+// Cartón: 92 x 88 mm  ->  10 + 92*2 + 6 = 200 mm de ancho (10 mm de margen derecho)
+//                         12 + 88*3 + 4*2 = 284 mm de alto (13 mm libres al pie)
+const ANCHO_CARTON = 92; // mm
+const ALTO_CARTON = 88;  // mm
 
-// Margen para impresión
-const MARGEN_IX = 20;
-const MARGEN_SUP = 40;
+const SEPARACION_X = 6;  // mm
+const SEPARACION_Y = 4;  // mm
+
+// Bandas internas del cartón
+const PADDING = 2.5;        // mm de aire interno
+const HEADER_ALTO = 18.5;   // mm (arriba de la grilla)
+const PIE_ALTO = 11.5;      // mm (debajo de la grilla)
+const QR_SIZE = 13;         // mm
+
+const SEPARADOR_X = 2;      // mm entre el texto de cabecera y el QR
+
+// Grilla 3x9
+const GRILLA_COLS = 9;
+const GRILLA_FILAS = 3;
+const GRILLA_ANCHO = ANCHO_CARTON - PADDING * 2;                 // 87 mm
+const GRILLA_ALTO = ALTO_CARTON - HEADER_ALTO - PIE_ALTO;        // 58 mm
+const CELDA_ANCHO = GRILLA_ANCHO / GRILLA_COLS;                  // 9.67 mm
+const CELDA_ALTO = GRILLA_ALTO / GRILLA_FILAS;                   // 19.33 mm
+
+/** Convierte puntos tipográficos a milímetros (1 pt = 0.3528 mm). */
+const PT_A_MM = 0.3528;
 
 /**
- * Genera un PDF con las hojas de bingo.
- * Cada hoja contiene 6 cartones en formato A4.
+ * Genera un PDF con las hojas de bingo en A4.
+ * Cada hoja contiene hasta 6 cartones (2 columnas x 3 filas).
  */
 export async function generarPDFBingo(hojas: Hoja[]): Promise<Blob> {
     const doc = new jsPDF({
@@ -30,92 +59,187 @@ export async function generarPDFBingo(hojas: Hoja[]): Promise<Blob> {
         format: 'a4',
     });
 
-    let xOffset = MARGEN_SUP;
-    let yOffset = MARGEN_IX;
-    let cartonEnHoja = 0;
+    let cartonesDibujados = 0;
 
     for (const hoja of hojas) {
-        // Nueva página si es necesario
-        if (cartonEnHoja > 0 && cartonEnHoja % CARTONES_POR_HOJA === 0) {
-            doc.addPage();
-            xOffset = MARGEN_SUP;
-            yOffset = MARGEN_IX;
-        }
-
         for (const carton of hoja.cartones) {
-            dibujarCarton(doc, carton, xOffset, yOffset);
-            cartonEnHoja++;
+            // Posición dentro de la hoja: se calcula SIEMPRE con el módulo,
+            // para que la hoja 2+ vuelva a empezar en fila 0.
+            const indiceEnHoja = cartonesDibujados % CARTONES_POR_HOJA;
 
-            // Avanzar a siguiente posición (grid 3x1 vertical)
-            if (cartonEnHoja % COLUMNAS_HOJA === 0) {
-                const filaIdx = Math.floor(cartonEnHoja / CARTONES_POR_HOJA) % FILAS_HOJA;
-                xOffset = MARGEN_SUP + (filaIdx * (ALTO_CARTON + 5));
-                yOffset = MARGEN_IX + ((Math.floor((cartonEnHoja - 1) / COLUMNAS_HOJA)) * (ALTO_CARTON + 5));
-            } else {
-                xOffset += ANCHO_CARTON + 15;
+            if (cartonesDibujados > 0 && indiceEnHoja === 0) {
+                doc.addPage();
             }
-        }
 
-        // Reset para siguiente hoja
-        if (cartonEnHoja % CARTONES_POR_HOJA === 0) {
-            xOffset = MARGEN_IX;
-            yOffset = MARGEN_SUP;
+            const fila = Math.floor(indiceEnHoja / COLUMNAS_HOJA);
+            const columna = indiceEnHoja % COLUMNAS_HOJA;
+
+            const x = MARGEN_IX + columna * (ANCHO_CARTON + SEPARACION_X);
+            const y = MARGEN_SUP + fila * (ALTO_CARTON + SEPARACION_Y);
+
+            dibujarCarton(doc, carton, x, y);
+            cartonesDibujados++;
         }
     }
+
+    dibujarPiesDePagina(doc);
 
     return doc.output('blob');
 }
 
 /**
- * Dibuja un cartón individual en la posición especificada.
+ * Dibuja un cartón completo en la posición indicada (esquina superior izquierda).
  */
-function dibujarCarton(
-    doc: jsPDF,
-    carton: CartonPagina,
-    x: number,
-    y: number
-): void {
-    // Fondo del cartón
+function dibujarCarton(doc: jsPDF, carton: CartonPagina, x: number, y: number): void {
+    // --- Marco del cartón ---
     doc.setFillColor(255, 255, 255);
-    doc.rect(x, y, ANCHO_CARTON, ALTO_CARTON, 'F');
+    doc.setDrawColor(23, 23, 23);
+    doc.setLineWidth(0.4);
+    doc.roundedRect(x, y, ANCHO_CARTON, ALTO_CARTON, 1.5, 1.5, 'S');
 
-    // Borde
-    doc.setDrawColor(0, 0, 0);
-    doc.setLineWidth(0.5);
-    doc.rect(x, y, ANCHO_CARTON, ALTO_CARTON, 'S');
+    // --- Banda 1: encabezado (texto a la izquierda) ---
+    const textoX = x + PADDING;
+    // El texto no puede invadir la columna del QR.
+    const textoAnchoMax = ANCHO_CARTON - PADDING * 2 - QR_SIZE - SEPARADOR_X;
 
-    // Numero de cartón
-    doc.setFontSize(8);
-    doc.setTextColor(100, 100, 100);
-    doc.text(`CARTON N° ${carton.numero_carton}`, x + 2, y + 5);
+    doc.setTextColor(0, 0, 0);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.text(`CARTÓN N° ${carton.numero_carton}`, textoX, y + 7);
 
-    // Serie
-    doc.setFontSize(6);
-    doc.text(`SERIE ${carton.serie}`, x + ANCHO_CARTON - 35, y + 8);
+    // Serie completa: se ajusta el tamaño de fuente hasta que entre, nunca se corta.
+    const textoSerie = `SERIE ${carton.serie}`;
+    doc.setFont('helvetica', 'normal');
+    const tamSerie = ajustarFuente(doc, textoSerie, textoAnchoMax, 6.5, 4.2);
+    doc.setFontSize(tamSerie);
+    doc.setTextColor(55, 55, 55);
+    doc.text(textoSerie, textoX, y + 7 + tamSerie * PT_A_MM + 1.6);
 
-    // Grid de celdas
-    const startX = x + 5;
-    const startY = y + 15;
+    // --- Banda 2: QR (columna derecha del encabezado) ---
+    const qrX = x + ANCHO_CARTON - PADDING - QR_SIZE;
+    const qrY = y + PADDING;
 
-    for (let fila = 0; fila < 3; fila++) {
-        for (let col = 0; col < 9; col++) {
-            const cellX = startX + col * TAM_CELDA_ANCHO;
-            const cellY = startY + fila * TAM_CELDA_ALTO;
-
-            // Borde de celda
-            doc.setDrawColor(180, 180, 180);
-            doc.setLineWidth(0.3);
-            doc.rect(cellX, cellY, TAM_CELDA_ANCHO, TAM_CELDA_ALTO, 'S');
-
-            // Numero o vacio
-            const numero = carton.numeros[fila]?.[col];
-            doc.setFontSize(10);
-            doc.setFont('helvetica', 'bold');
-            doc.setTextColor(0, 0, 0);
-
-            if (numero !== null) {
-                doc.text(String(numero), cellX + TAM_CELDA_ANCHO / 2 - 2, cellY + TAM_CELDA_ALTO / 2 + 3);
-            }
+    if (carton.codigo_qr) {
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(225, 225, 225);
+        doc.setLineWidth(0.2);
+        doc.rect(qrX, qrY, QR_SIZE, QR_SIZE, 'FD');
+        try {
+            doc.addImage(
+                carton.codigo_qr,
+                'PNG',
+                qrX + 0.75,
+                qrY + 0.75,
+                QR_SIZE - 1.5,
+                QR_SIZE - 1.5
+            );
+        } catch {
+            // Si el data URL viene corrupto, no rompemos la exportación entera.
+            doc.setFontSize(4);
+            doc.setTextColor(150, 150, 150);
+            doc.text('QR', qrX + QR_SIZE / 2, qrY + QR_SIZE / 2, { align: 'center' });
         }
     }
+
+    // --- Banda 3: grilla 3x9 ---
+    const grillaX = x + PADDING;
+    const grillaY = y + HEADER_ALTO;
+
+    for (let fila = 0; fila < GRILLA_FILAS; fila++) {
+        for (let col = 0; col < GRILLA_COLS; col++) {
+            const celdaX = grillaX + col * CELDA_ANCHO;
+            const celdaY = grillaY + fila * CELDA_ALTO;
+
+            doc.setDrawColor(120, 120, 120);
+            doc.setLineWidth(0.25);
+            doc.rect(celdaX, celdaY, CELDA_ANCHO, CELDA_ALTO, 'S');
+
+            const numero = carton.numeros[fila]?.[col];
+            if (numero === null || numero === undefined) continue;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.setTextColor(0, 0, 0);
+
+            const texto = String(numero);
+            // Centrado real: se compensa el ancho del texto y la altura de la línea.
+            const anchoTexto = doc.getTextWidth(texto);
+            doc.text(
+                texto,
+                celdaX + (CELDA_ANCHO - anchoTexto) / 2,
+                celdaY + CELDA_ALTO / 2 + (11 * PT_A_MM) / 3
+            );
+        }
+    }
+
+    // --- Banda 4: pie con el hash real de la matriz ---
+    const pieY = y + ALTO_CARTON - 4.5;
+
+    doc.setDrawColor(205, 205, 205);
+    doc.setLineWidth(0.2);
+    doc.line(x + PADDING, pieY - 3.2, x + ANCHO_CARTON - PADDING, pieY - 3.2);
+
+    const hash = (carton.matriz_hash ?? hashDeNumeros(carton)).slice(0, 24);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(4.6);
+    doc.setTextColor(125, 125, 125);
+    doc.text(`Hash: ${hash}`, x + PADDING, pieY);
+
+    const marca = 'BINGO JACINTO';
+    doc.setFontSize(4.6);
+    doc.text(marca, x + ANCHO_CARTON - PADDING, pieY, { align: 'right' });
+}
+
+/**
+ * Reduce el tamaño de fuente hasta que el texto entre en `anchoMax` (mm).
+ * Devuelve el tamaño final en puntos.
+ */
+function ajustarFuente(
+    doc: jsPDF,
+    texto: string,
+    anchoMax: number,
+    tamInicial: number,
+    tamMinimo: number
+): number {
+    let tam = tamInicial;
+    doc.setFontSize(tam);
+    while (doc.getTextWidth(texto) > anchoMax && tam > tamMinimo) {
+        tam -= 0.25;
+        doc.setFontSize(tam);
+    }
+    return tam;
+}
+
+/** Respaldo cuando el cartón no trae matriz_hash: resumen legible de sus números. */
+function hashDeNumeros(carton: CartonPagina): string {
+    return carton.numeros
+        .flat()
+        .filter((n): n is number => n !== null && n !== undefined)
+        .join('-');
+}
+
+/** Numera las hojas al pie ("Hoja 1 de N"). */
+function dibujarPiesDePagina(doc: jsPDF): void {
+    const totalPaginas = doc.getNumberOfPages();
+
+    for (let pagina = 1; pagina <= totalPaginas; pagina++) {
+        doc.setPage(pagina);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6);
+        doc.setTextColor(140, 140, 140);
+        doc.text(`Hoja ${pagina} de ${totalPaginas}`, 105, 293, { align: 'center' });
+    }
+}
+
+/** Cantidad de hojas A4 necesarias para una cantidad de cartones. */
+export function calcularHojas(cantidadCartones: number): number {
+    return Math.ceil(cantidadCartones / CARTONES_POR_HOJA);
+}
+
+/** Posiciones (mm) de los 6 cartones dentro de una hoja. */
+export function calcularPosicionesCartones(): Array<{ x: number; y: number }> {
+    return Array.from({ length: CARTONES_POR_HOJA }, (_, i) => ({
+        x: MARGEN_IX + (i % COLUMNAS_HOJA) * (ANCHO_CARTON + SEPARACION_X),
+        y: MARGEN_SUP + Math.floor(i / COLUMNAS_HOJA) * (ALTO_CARTON + SEPARACION_Y),
+    }));
 }
