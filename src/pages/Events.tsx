@@ -1,6 +1,7 @@
 /** Página de gestión de eventos - CRUD completo */
 import React from 'react';
 import { useEventos } from '../lib/hooks';
+import { useEventoActivo } from '../hooks/useEventoActivo';
 import { Button, ClearableInput, Dialog } from '../components/ui';
 
 type EstadoEvento = 'borrador' | 'activo' | 'finalizado';
@@ -13,6 +14,7 @@ interface EventoEditState {
 
 export function EventsPage() {
     const { eventos, cargando, error, crearEvento, actualizarEvento, actualizarEstado, eliminarEvento, refrescar } = useEventos();
+    const { activarEvento } = useEventoActivo();
     const [mostrarFormulario, setMostrarFormulario] = React.useState(false);
     const [nuevoNombre, setNuevoNombre] = React.useState('');
     const [nuevaSerie, setNuevaSerie] = React.useState('');
@@ -23,6 +25,7 @@ export function EventsPage() {
     // Estados para modales de confirmación
     const [eliminarConfirmar, setEliminarConfirmar] = React.useState<{ id: string; nombre: string } | null>(null);
     const [activarConfirmar, setActivarConfirmar] = React.useState<{ id: string; nombre: string } | null>(null);
+    const [errorAccion, setErrorAccion] = React.useState<string | null>(null);
 
     const handleCrear = async () => {
         if (!nuevoNombre.trim() || !nuevaSerie.trim()) return;
@@ -51,10 +54,30 @@ export function EventsPage() {
 
     const handleActivar = async () => {
         if (!activarConfirmar) return;
-        // Al activar un evento, primero desactivamos todos los demás
-        // actualizarEstado maneja el cambio de estado
-        await actualizarEstado(activarConfirmar.id, 'activo');
-        setActivarConfirmar(null);
+        setErrorAccion(null);
+        try {
+            // Activa este evento y desactiva cualquier otro activo.
+            await activarEvento(activarConfirmar.id);
+            await refrescar();
+            setActivarConfirmar(null);
+        } catch (e) {
+            setErrorAccion(e instanceof Error ? e.message : 'No se pudo activar el evento');
+        }
+    };
+
+    /** Cambio de estado desde el select: "activo" pasa por la activación exclusiva. */
+    const handleCambiarEstado = async (id: string, nuevoEstado: EstadoEvento) => {
+        setErrorAccion(null);
+        try {
+            if (nuevoEstado === 'activo') {
+                await activarEvento(id);
+            } else {
+                await actualizarEstado(id, nuevoEstado);
+            }
+            await refrescar();
+        } catch (e) {
+            setErrorAccion(e instanceof Error ? e.message : 'No se pudo cambiar el estado');
+        }
     };
 
     if (cargando) {
@@ -80,6 +103,12 @@ export function EventsPage() {
             {error && (
                 <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg dark:bg-red-900/30 dark:text-red-300">
                     {error}
+                </div>
+            )}
+
+            {errorAccion && (
+                <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg dark:bg-red-900/30 dark:text-red-300">
+                    {errorAccion}
                 </div>
             )}
 
@@ -153,7 +182,7 @@ export function EventsPage() {
                                             {/* Selector de estado */}
                                             <select
                                                 value={evento.estado}
-                                                onChange={(e) => actualizarEstado(evento.id, e.target.value as EstadoEvento)}
+                                                onChange={(e) => handleCambiarEstado(evento.id, e.target.value as EstadoEvento)}
                                                 className="text-sm border border-slate-300 rounded px-2 py-1 dark:border-slate-600 bg-white dark:bg-slate-800"
                                                 aria-label="Cambiar estado"
                                             >

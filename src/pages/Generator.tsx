@@ -1,20 +1,27 @@
 /** Página del generador de cartones y vista previa estilo papel */
 import React from 'react';
-import { useEventos } from '../lib/hooks';
 import { useCartones } from '../lib/hooks';
+import { useEventoActivo } from '../hooks/useEventoActivo';
 import { generarPDFBingo } from '../lib/pdf';
 import { Button, ClearableInput, Dialog } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import type { CartonPagina, Hoja } from '../types';
 
 export function GeneratorPage() {
-    const { obtenerEventoActivo } = useEventos();
-    const { cartones, cargando, error, generarLote } = useCartones();
+    // Fuente única de verdad del evento activo.
+    const { eventoActivo } = useEventoActivo();
+    const { cartones, cargando, error, generarLote, cargarPorEvento } = useCartones();
     const [cantidadHojas, setCantidadHojas] = React.useState(1);
     const [reiniciarConfirmado, setReiniciarConfirmado] = React.useState(false);
     const [mostrarReiniciarModal, setMostrarReiniciarModal] = React.useState(false);
 
-    const eventoActivo = obtenerEventoActivo();
+    // Cargar los cartones del evento activo (antes no se cargaban al entrar).
+    React.useEffect(() => {
+        if (eventoActivo?.id) {
+            void cargarPorEvento(eventoActivo.id);
+        }
+    }, [eventoActivo?.id, cargarPorEvento]);
+
     const totalCartones = cartones.length;
     const cartonesPorHoja = 6;
     const totalHojasCalculado = Math.ceil(totalCartones / cartonesPorHoja);

@@ -16,7 +16,6 @@ interface UseEventosResult {
     actualizarEvento: (id: string, nombre: string, serie: string) => Promise<void>;
     actualizarEstado: (id: string, estado: 'borrador' | 'activo' | 'finalizado') => Promise<void>;
     eliminarEvento: (id: string) => Promise<void>;
-    obtenerEventoActivo: () => Evento | undefined;
 }
 
 // Helper que mantiene el contexto de this de supabase
@@ -111,8 +110,6 @@ export function useEventos(): UseEventosResult {
         await cargarEventos();
     }, [cargarEventos]);
 
-    const obtenerEventoActivo = React.useCallback(() => eventos.find(e => e.estado === 'activo'), [eventos]);
-
     return {
         eventos,
         cargando,
@@ -122,7 +119,6 @@ export function useEventos(): UseEventosResult {
         actualizarEvento,
         actualizarEstado,
         eliminarEvento,
-        obtenerEventoActivo,
     };
 }
 

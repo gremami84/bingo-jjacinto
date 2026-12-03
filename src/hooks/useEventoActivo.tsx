@@ -22,6 +22,8 @@ interface EventoActivoContextValue {
   loadingEventos: boolean;
   error: string | null;
   setEventoActivo: (evento: EventoSelector | null) => Promise<void>;
+  /** Activa un evento y desactiva los demás (un solo activo por organizador). */
+  activarEvento: (eventoId: string) => Promise<void>;
   refrescar: () => Promise<void>;
   limpiarEventoActivo: () => Promise<void>;
 }
@@ -154,6 +156,60 @@ export function EventoActivoProvider({ children }: EventoActivoProviderProps) {
     }
   }, []);
 
+  /**
+   * Activa un evento y desactiva cualquier otro que estuviera activo.
+   * Garantiza el invariante "un solo evento activo por organizador".
+   */
+  const activarEvento = useCallback(async (eventoId: string) => {
+    setError(null);
+
+    // 1) Desactivar los demás activos (RLS ya limita a los eventos propios).
+    const { data: activos, error: errActivos } = await db('eventos')
+      .select('id')
+      .eq('estado', 'activo');
+
+    if (errActivos) {
+      const msg = errActivos.message ?? 'No se pudieron leer los eventos activos';
+      setError(msg);
+      throw new Error(msg);
+    }
+
+    const otros = ((activos ?? []) as Array<{ id: string }>)
+      .map((e) => e.id)
+      .filter((id) => id !== eventoId);
+
+    if (otros.length > 0) {
+      const { error: errDesactivar } = await db('eventos')
+        .update({ estado: 'borrador' })
+        .in('id', otros);
+
+      if (errDesactivar) {
+        const msg = errDesactivar.message ?? 'No se pudieron desactivar los otros eventos';
+        setError(msg);
+        throw new Error(msg);
+      }
+    }
+
+    // 2) Activar el elegido.
+    const { data, error: errActivar } = await db('eventos')
+      .update({ estado: 'activo' })
+      .eq('id', eventoId)
+      .select('*')
+      .single();
+
+    if (errActivar || !data) {
+      const msg = errActivar?.message ?? 'No se pudo activar el evento';
+      setError(msg);
+      throw new Error(msg);
+    }
+
+    setEventoActivoState(data as Evento);
+    localStorage.setItem('bingo-evento-activo', JSON.stringify(data));
+
+    // 3) Refrescar la lista para que todos los selectores vean el cambio.
+    await cargarEventos();
+  }, [cargarEventos]);
+
   const refrescar = useCallback(async () => {
     if (eventoActivo) {
       const { data, error: err } = await db('eventos')
@@ -186,6 +242,7 @@ export function EventoActivoProvider({ children }: EventoActivoProviderProps) {
       loadingEventos,
       error,
       setEventoActivo,
+      activarEvento,
       refrescar,
       limpiarEventoActivo,
     }}>

@@ -1,7 +1,7 @@
 /** Sorteo en vivo + Modo Proyección Smart TV (P1: persistencia real en Supabase) */
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useEventos } from '../lib/hooks';
+import { useEventoActivo } from '../hooks/useEventoActivo';
 import { useSorteo } from '../lib/useSorteo';
 import { Button, ClearableInput, Dialog } from '../components/ui';
 
@@ -13,8 +13,8 @@ const FLAPPEDOR_ESTILO: React.CSSProperties = {
 };
 
 export function SorteoPage() {
-    const { obtenerEventoActivo } = useEventos();
-    const eventoActivo = obtenerEventoActivo();
+    // Fuente única de verdad del evento activo.
+    const { eventoActivo } = useEventoActivo();
 
     const [searchParams, setSearchParams] = useSearchParams();
     const [modoProyeccion, setModoProyeccion] = React.useState(

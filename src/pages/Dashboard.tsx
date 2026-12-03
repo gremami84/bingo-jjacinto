@@ -1,7 +1,5 @@
 import { useAuth } from '../lib/auth';
 import { useEventoActivo } from '../hooks/useEventoActivo';
-import { useEventos } from '../lib/hooks';
-import { useCartones } from '../lib/hooks';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
 
@@ -11,10 +9,8 @@ const db = (table: string): any => (supabase as any).from(table);
 
 export function Dashboard() {
     const { user } = useAuth();
-    const { eventoActivo } = useEventoActivo();
-    const { eventos } = useEventos();
-    // useCartones ya se usa internamente para stats, no necesitamos la variable directa
-    useCartones();
+    // Fuente única de verdad del evento activo (la elige el selector del header).
+    const { eventoActivo, eventos } = useEventoActivo();
     const [stats, setStats] = React.useState({
         totalEventos: 0,
         eventosActivos: 0,
