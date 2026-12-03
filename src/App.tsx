@@ -12,6 +12,7 @@ import { SorteosPage } from './pages/Sorteos';
 import SorteoPage from './pages/Sorteo';
 import JugadoresPage from './pages/Jugadores';
 import { AppLayoutProvider } from './components/AppLayout';
+import { RouteTitle } from './components/RouteTitle';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
     const { user, loading } = useAuth();
@@ -53,6 +54,7 @@ export default function App() {
     return (
         <AuthProvider>
             <Router>
+                <RouteTitle />
                 <AppLayoutProvider>
                     <Routes>
                         {/* Rutas para usuarios sin sesión */}

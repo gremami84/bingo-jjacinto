@@ -1,9 +1,10 @@
+import { useNavigate } from 'react-router-dom';
 /** Validador de Cartones (P2: bolillas reales y persistencia de ganadores) */
 import React from 'react';
 import { useCartones } from '../lib/hooks';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
-import { Button, ClearableInput, Dialog } from '../components/ui';
+import { Button, ClearableInput, Dialog, EmptyState, SkeletonPanel, useToast } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import { ScannerQR } from '../components/ScannerQR';
 import { GamePanel } from '../components/game/GamePanel';
@@ -43,6 +44,8 @@ interface ResultadoValidacion {
 }
 
 export function ValidatorPage() {
+    const navigate = useNavigate();
+    const { toast } = useToast();
     // Fuente única de verdad del evento activo.
     const { eventoActivo } = useEventoActivo();
     const { cartones, cargando: cargandoCartones, cargarPorEvento } = useCartones();
@@ -209,16 +212,24 @@ export function ValidatorPage() {
 
             if (error) {
                 if (error.code === '23505') {
-                    setMensaje('Ese premio ya estaba registrado para este cartón.');
+                    setMensaje(null);
+                    toast({
+                        title: 'Premio ya registrado',
+                        description: `El cartón #${resultado.carton.numero_carton} ya tiene ${tipoPremio} para este evento.`,
+                        tone: 'warning',
+                    });
                 } else if (error.code === '42501') {
                     setErrorMsg('RLS rechazó el registro: el evento no te pertenece.');
                 } else {
                     throw error;
                 }
             } else {
-                setMensaje(
-                    `Registrado: ${tipoPremio.toUpperCase()} del cartón #${resultado.carton.numero_carton} (bolilla de orden ${ordenBolilla}).`
-                );
+                setMensaje(null);
+                toast({
+                    title: `${tipoPremio === 'bingo' ? 'BINGO' : 'LÍNEA'} registrado`,
+                    description: `Cartón #${resultado.carton.numero_carton} · bolilla de orden ${ordenBolilla}.`,
+                    tone: tipoPremio === 'bingo' ? 'success' : 'info',
+                });
             }
         } catch (e) {
             console.error('Error registrando ganador:', e);
@@ -236,9 +247,11 @@ export function ValidatorPage() {
         return (
             <div className="p-6">
                 <h1 className="text-2xl font-bold mb-4">Validador de Cartones</h1>
-                <div className="flex justify-center items-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                </div>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <SkeletonPanel />
+                <SkeletonPanel />
+                <SkeletonPanel />
+            </div>
             </div>
         );
     }
@@ -258,14 +271,15 @@ export function ValidatorPage() {
             </h1>
 
             {!eventoActivo ? (
-                <div className="text-center py-12">
-                    <p className="text-slate-500 dark:text-slate-400 mb-4">
-                        Selecciona un evento activo para validar cartones.
-                    </p>
-                    <Button variant="primary" onClick={() => (window.location.href = '/eventos')}>
-                        Ir a Eventos
-                    </Button>
-                </div>
+                <EmptyState
+                    title="Sin evento activo"
+                    description="Selecciona un evento activo para validar cartones."
+                    action={
+                        <Button variant="primary" onClick={() => navigate('/eventos')}>
+                            Ir a Eventos
+                        </Button>
+                    }
+                />
             ) : (
                 <div className="space-y-6">
                     {/* Bolillas reales del sorteo */}

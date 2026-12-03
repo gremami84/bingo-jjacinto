@@ -1,13 +1,14 @@
 /** Sorteo en vivo + Modo Proyección Smart TV (P1: persistencia real en Supabase) */
 import React from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { useSorteo } from '../lib/useSorteo';
-import { Button, ClearableInput, Dialog } from '../components/ui';
+import { Button, ClearableInput, Dialog, EmptyState, SkeletonPanel, useToast } from '../components/ui';
 import { Ball } from '../components/game/Ball';
 import { Flashboard } from '../components/game/Flashboard';
 
 export function SorteoPage() {
+    const navigate = useNavigate();
     // Fuente única de verdad del evento activo.
     const { eventoActivo } = useEventoActivo();
 
@@ -29,7 +30,7 @@ export function SorteoPage() {
 
     const [bolillaManual, setBolillaManual] = React.useState('');
     const [mostrarReiniciarModal, setMostrarReiniciarModal] = React.useState(false);
-    const [aviso, setAviso] = React.useState<string | null>(null);
+    const { toast } = useToast();
 
     // La URL manda: /sorteo?projection=true abre el modo TV (botón del header).
     React.useEffect(() => {
@@ -63,12 +64,14 @@ export function SorteoPage() {
     const handleSortear = React.useCallback(async () => {
         if (!eventoActivo || !estado.estaEnCurso) return;
 
-        setAviso(null);
-
         if (bolillaManual.trim() !== '') {
             const numero = Number.parseInt(bolillaManual, 10);
             if (Number.isNaN(numero) || numero < 1 || numero > 90) {
-                setAviso('Ingresá un número entre 1 y 90.');
+                toast({
+                    title: 'Bolilla inválida',
+                    description: 'Ingresá un número entre 1 y 90.',
+                    tone: 'warning',
+                });
                 return;
             }
             const sorteada = await sortear(numero);
@@ -77,22 +80,42 @@ export function SorteoPage() {
         }
 
         await sortear();
-    }, [eventoActivo, estado.estaEnCurso, bolillaManual, sortear]);
+    }, [eventoActivo, estado.estaEnCurso, bolillaManual, sortear, toast]);
 
     const confirmarReiniciar = React.useCallback(() => {
         reiniciarSorteo();
         setMostrarReiniciarModal(false);
-        setAviso('Sorteo detenido. El historial de bolillas queda guardado (es inmutable).');
-    }, [reiniciarSorteo]);
+        toast({
+            title: 'Sorteo detenido',
+            description: 'El historial de bolillas queda guardado (es inmutable).',
+            tone: 'info',
+        });
+    }, [reiniciarSorteo, toast]);
+
+    const handleIniciar = React.useCallback(() => {
+        iniciarSorteo();
+        toast({ title: 'Sorteo iniciado', description: 'Ya podés sortear bolillas.', tone: 'success' });
+    }, [iniciarSorteo, toast]);
+
+    const handleDetener = React.useCallback(() => {
+        detenerSorteo();
+        toast({
+            title: 'Sorteo detenido',
+            description: 'Reanudalo cuando quieras; las bolillas quedan guardadas.',
+            tone: 'info',
+        });
+    }, [detenerSorteo, toast]);
 
     // ---------- Cargando ----------
     if (cargando) {
         return (
             <div className="p-6">
                 <h1 className="text-2xl font-bold mb-4">Sorteo en Vivo</h1>
-                <div className="flex justify-center items-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                </div>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <SkeletonPanel />
+                <SkeletonPanel />
+                <SkeletonPanel />
+            </div>
             </div>
         );
     }
@@ -191,7 +214,7 @@ export function SorteoPage() {
                         ) : (
                             <Button
                                 variant="primary"
-                                onClick={iniciarSorteo}
+                                onClick={handleIniciar}
                                 size="lg"
                                 className="w-full sm:w-auto"
                             >
@@ -226,14 +249,15 @@ export function SorteoPage() {
             </h1>
 
             {!eventoActivo ? (
-                <div className="text-center py-12">
-                    <p className="text-slate-500 dark:text-slate-400 mb-4">
-                        Crea un evento activo primero para realizar sorteos.
-                    </p>
-                    <Button variant="primary" onClick={() => window.location.href = '/eventos'}>
-                        Crear Evento
-                    </Button>
-                </div>
+                <EmptyState
+                    title="Sin evento activo"
+                    description="Crea un evento activo primero para realizar sorteos."
+                    action={
+                        <Button variant="primary" onClick={() => navigate('/eventos')}>
+                            Crear Evento
+                        </Button>
+                    }
+                />
             ) : (
                 <div className="space-y-6">
                     {/* Encabezado */}
@@ -289,7 +313,7 @@ export function SorteoPage() {
                         {/* Controles */}
                         <div className="flex flex-col md:flex-row gap-3">
                             {!estado.estaEnCurso ? (
-                                <Button variant="primary" onClick={iniciarSorteo}>
+                                <Button variant="primary" onClick={handleIniciar}>
                                     {estado.bolillas.length > 0 ? 'Reanudar sorteo' : 'Iniciar sorteo'}
                                 </Button>
                             ) : (
@@ -313,7 +337,7 @@ export function SorteoPage() {
                                             aria-label="Bolilla manual"
                                         />
                                     </div>
-                                    <Button variant="outline" onClick={detenerSorteo}>
+                                    <Button variant="outline" onClick={handleDetener}>
                                         Detener
                                     </Button>
                                 </>
@@ -326,11 +350,6 @@ export function SorteoPage() {
                             </Button>
                         </div>
 
-                        {aviso && (
-                            <p className="mt-3 rounded-lg bg-blue-50 dark:bg-blue-900/30 px-3 py-2 text-sm text-blue-700 dark:text-blue-300">
-                                {aviso}
-                            </p>
-                        )}
                         {error && (
                             <p className="mt-3 rounded-lg bg-red-50 dark:bg-red-900/30 px-3 py-2 text-sm text-red-700 dark:text-red-300">
                                 {error}

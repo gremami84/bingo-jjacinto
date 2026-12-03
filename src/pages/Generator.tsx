@@ -1,16 +1,19 @@
+import { useNavigate } from 'react-router-dom';
 /** Página del generador de cartones y vista previa estilo papel */
 import React from 'react';
 import { useCartones, type ResultadoGeneracion } from '../lib/hooks';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { generarPDFBingo } from '../lib/pdf';
 import { parseMatrizCarton } from '../lib/cartones';
-import { Button, ClearableInput, Dialog } from '../components/ui';
+import { Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import { GamePanel } from '../components/game/GamePanel';
 import { StatTile } from '../components/game/StatTile';
 import type { CartonPagina, Hoja } from '../types';
 
 export function GeneratorPage() {
+    const navigate = useNavigate();
+    const { toast } = useToast();
     // Fuente única de verdad del evento activo.
     const { eventoActivo } = useEventoActivo();
     const { cartones, cargando, error, generarLote, cargarPorEvento } = useCartones();
@@ -45,7 +48,24 @@ export function GeneratorPage() {
             : await generarLote(eventoActivo.id, cantidadHojas, false);
 
         if (reiniciarConfirmado) setReiniciarConfirmado(false);
-        setResumen(resultado);
+
+        if (resultado.fallidos === 0) {
+            // Todo bien: confirmación rápida, sin banner permanente.
+            setResumen(null);
+            toast({
+                title: 'Cartones generados',
+                description: `${resultado.insertados.toLocaleString()} cartones · sin errores`,
+                tone: 'success',
+            });
+        } else {
+            // Con fallidos: queda el detalle inline con los motivos.
+            setResumen(resultado);
+            toast({
+                title: 'Generación con fallidos',
+                description: `${resultado.fallidos.toLocaleString()} de ${resultado.solicitados.toLocaleString()} no se guardaron`,
+                tone: 'warning',
+            });
+        }
     };
 
     const handleExportar = async () => {
@@ -110,9 +130,20 @@ export function GeneratorPage() {
             enlace.click();
             enlace.remove();
             setTimeout(() => URL.revokeObjectURL(url), 0);
+
+            toast({
+                title: 'PDF generado',
+                description: `${cartonesParaPdf.length.toLocaleString()} cartones en ${hojas.length} hoja(s).`,
+                tone: 'success',
+            });
         } catch (e) {
             console.error('Error generando el PDF:', e);
             setAvisoPdf('No se pudo generar el PDF. Probá con menos hojas.');
+            toast({
+                title: 'No se pudo generar el PDF',
+                description: 'Probá con menos hojas o revisá los cartones.',
+                tone: 'danger',
+            });
         } finally {
             setPdfProgreso(null);
         }
@@ -135,9 +166,11 @@ export function GeneratorPage() {
         return (
             <div className="p-6">
                 <h1 className="text-2xl font-bold mb-4">Generador de Cartones</h1>
-                <div className="flex justify-center items-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                </div>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <SkeletonPanel />
+                <SkeletonPanel />
+                <SkeletonPanel />
+            </div>
             </div>
         );
     }
@@ -149,14 +182,15 @@ export function GeneratorPage() {
             </h1>
 
             {!eventoActivo ? (
-                <div className="text-center py-12">
-                    <p className="text-slate-500 dark:text-slate-400 mb-4">
-                        Crea un evento activo primero para generar cartones.
-                    </p>
-                    <Button variant="primary" onClick={() => window.location.href = '/eventos'}>
-                        Crear Evento
-                    </Button>
-                </div>
+                <EmptyState
+                    title="Sin evento activo"
+                    description="Crea un evento activo primero para generar cartones."
+                    action={
+                        <Button variant="primary" onClick={() => navigate('/eventos')}>
+                            Crear Evento
+                        </Button>
+                    }
+                />
             ) : (
                 <>
                     {/* Header de evento y estadísticas */}
@@ -305,9 +339,12 @@ export function GeneratorPage() {
 
                     {/* Mensajes de error */}
                     {error && (
-                        <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
-                            {error}
-                        </div>
+                        <ErrorState
+                            className="mb-4"
+                            title="No se pudieron generar los cartones"
+                            message={error}
+                            onRetry={() => void handleGenerar()}
+                        />
                     )}
 
                     {/* Vista previa estilo papel - solo cuando se genera algo */}

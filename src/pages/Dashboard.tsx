@@ -1,3 +1,4 @@
+import { EmptyState, ErrorState, Skeleton, SkeletonPanel } from '../components/ui';
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
@@ -31,76 +32,106 @@ export function Dashboard() {
         ganadoresBingo: 0,
     });
     const [cargandoStats, setCargandoStats] = React.useState(true);
+    const [errorStats, setErrorStats] = React.useState<string | null>(null);
 
     // Cargar estadísticas reales
-    React.useEffect(() => {
-        const cargarEstadisticas = async () => {
-            try {
-                setCargandoStats(true);
+    const cargarEstadisticas = React.useCallback(async () => {
+        if (!user) return;
 
-                // Total eventos
-                const { count: totalEventos } = await db('eventos')
-                    .select('*', { count: 'exact', head: true });
+        try {
+            setCargandoStats(true);
+            setErrorStats(null);
 
-                // Eventos activos
-                const { count: eventosActivos } = await db('eventos')
-                    .select('*', { count: 'exact', head: true })
-                    .eq('estado', 'activo');
+            // Total eventos
+            const { count: totalEventos } = await db('eventos')
+                .select('*', { count: 'exact', head: true });
 
-                let totalCartones = 0;
-                let bolillasSorteadas = 0;
-                let ganadoresLinea = 0;
-                let ganadoresBingo = 0;
+            // Eventos activos
+            const { count: eventosActivos } = await db('eventos')
+                .select('*', { count: 'exact', head: true })
+                .eq('estado', 'activo');
 
-                if (eventoActivo) {
-                    const [{ count: tc }, { count: bs }, { count: gl }, { count: gb }] =
-                        await Promise.all([
-                            db('cartones')
-                                .select('*', { count: 'exact', head: true })
-                                .eq('evento_id', eventoActivo.id),
-                            db('sorteo_bolillas')
-                                .select('*', { count: 'exact', head: true })
-                                .eq('evento_id', eventoActivo.id),
-                            db('ganadores')
-                                .select('*', { count: 'exact', head: true })
-                                .eq('evento_id', eventoActivo.id)
-                                .eq('tipo_premio', 'linea'),
-                            db('ganadores')
-                                .select('*', { count: 'exact', head: true })
-                                .eq('evento_id', eventoActivo.id)
-                                .eq('tipo_premio', 'bingo'),
-                        ]);
+            let totalCartones = 0;
+            let bolillasSorteadas = 0;
+            let ganadoresLinea = 0;
+            let ganadoresBingo = 0;
 
-                    totalCartones = tc || 0;
-                    bolillasSorteadas = bs || 0;
-                    ganadoresLinea = gl || 0;
-                    ganadoresBingo = gb || 0;
-                }
+            if (eventoActivo) {
+                const [{ count: tc }, { count: bs }, { count: gl }, { count: gb }] =
+                    await Promise.all([
+                        db('cartones')
+                            .select('*', { count: 'exact', head: true })
+                            .eq('evento_id', eventoActivo.id),
+                        db('sorteo_bolillas')
+                            .select('*', { count: 'exact', head: true })
+                            .eq('evento_id', eventoActivo.id),
+                        db('ganadores')
+                            .select('*', { count: 'exact', head: true })
+                            .eq('evento_id', eventoActivo.id)
+                            .eq('tipo_premio', 'linea'),
+                        db('ganadores')
+                            .select('*', { count: 'exact', head: true })
+                            .eq('evento_id', eventoActivo.id)
+                            .eq('tipo_premio', 'bingo'),
+                    ]);
 
-                setStats({
-                    totalEventos: totalEventos || 0,
-                    eventosActivos: eventosActivos || 0,
-                    totalCartones,
-                    bolillasSorteadas,
-                    ganadoresLinea,
-                    ganadoresBingo,
-                });
-            } catch (e) {
-                console.error('Error cargando estadísticas:', e);
-            } finally {
-                setCargandoStats(false);
+                totalCartones = tc || 0;
+                bolillasSorteadas = bs || 0;
+                ganadoresLinea = gl || 0;
+                ganadoresBingo = gb || 0;
             }
-        };
 
-        if (user) {
-            void cargarEstadisticas();
+            setStats({
+                totalEventos: totalEventos || 0,
+                eventosActivos: eventosActivos || 0,
+                totalCartones,
+                bolillasSorteadas,
+                ganadoresLinea,
+                ganadoresBingo,
+            });
+        } catch (e) {
+            console.error('Error cargando estadísticas:', e);
+            setErrorStats('No se pudieron cargar las estadísticas del panel.');
+        } finally {
+            setCargandoStats(false);
         }
     }, [user, eventoActivo]);
 
+    React.useEffect(() => {
+        void cargarEstadisticas();
+    }, [cargarEstadisticas]);
+
     if (cargandoStats) {
         return (
-            <div className="flex items-center justify-center h-64">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+            <div className="space-y-6">
+                <div className="space-y-2">
+                    <Skeleton className="h-7 w-56" />
+                    <Skeleton className="h-4 w-72" />
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                    {Array.from({ length: 6 }, (_, indice) => (
+                        <div key={indice} className="panel p-4">
+                            <Skeleton className="h-3 w-16" />
+                            <Skeleton className="mt-2 h-7 w-12" />
+                        </div>
+                    ))}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <SkeletonPanel lineas={2} />
+                    <SkeletonPanel lineas={2} />
+                </div>
+            </div>
+        );
+    }
+
+    if (errorStats) {
+        return (
+            <div className="space-y-4">
+                <ErrorState
+                    title="No se pudo cargar el panel"
+                    message={errorStats}
+                    onRetry={() => void cargarEstadisticas()}
+                />
             </div>
         );
     }
@@ -290,22 +321,20 @@ export function Dashboard() {
 
             {/* Sin eventos */}
             {!eventoActivo && eventos.length === 0 && (
-                <div className="panel p-6 text-center sm:p-10">
-                    <EventIcon className="w-16 h-16 mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-                    <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">
-                        No tenés eventos creados
-                    </h2>
-                    <p className="text-slate-500 dark:text-slate-400 mb-6 max-w-md mx-auto">
-                        Creá tu primer evento para empezar a generar cartones y organizar sorteos.
-                    </p>
-                    <Link
-                        to="/eventos"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover transition-colors"
-                    >
-                        <EventIcon className="w-5 h-5" />
-                        Crear primer evento
-                    </Link>
-                </div>
+                <EmptyState
+                    icon={<EventIcon className="h-12 w-12" />}
+                    title="No tenés eventos creados"
+                    description="Creá tu primer evento para empezar a generar cartones y organizar sorteos."
+                    action={
+                        <Link
+                            to="/eventos"
+                            className="inline-flex min-h-touch items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary-hover"
+                        >
+                            <EventIcon className="h-5 w-5" />
+                            Crear primer evento
+                        </Link>
+                    }
+                />
             )}
         </div>
     );

@@ -1,8 +1,9 @@
+import { useNavigate } from 'react-router-dom';
 /** Directorio de Jugadores (P2: buscador, cartón real y asignación con confirmación) */
 import React from 'react';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
-import { Button, ClearableInput, Dialog } from '../components/ui';
+import { Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 import { GamePanel } from '../components/game/GamePanel';
 import type { Jugador } from '../types';
 
@@ -15,6 +16,8 @@ interface CartonOpcion {
 }
 
 export function JugadoresPage() {
+    const navigate = useNavigate();
+    const { toast } = useToast();
     // Fuente única de verdad del evento activo.
     const { eventoActivo } = useEventoActivo();
 
@@ -123,6 +126,7 @@ export function JugadoresPage() {
             if (err) throw err;
             const creado = (data ?? [])[0] as Jugador | undefined;
             if (creado) setJugadores((prev) => [...prev, creado].sort((a, b) => a.nombre.localeCompare(b.nombre)));
+            toast({ title: 'Jugador creado', description: creado?.nombre, tone: 'success' });
             setMostrarModalCrear(false);
             setNuevoNombre('');
             setNuevoContacto('');
@@ -154,6 +158,7 @@ export function JugadoresPage() {
                 );
             }
             setJugadorEditando(null);
+            toast({ title: 'Jugador actualizado', description: actualizado?.nombre, tone: 'success' });
         } catch (e) {
             console.error('Error editando jugador:', e);
             setError('No se pudo guardar el jugador.');
@@ -167,6 +172,7 @@ export function JugadoresPage() {
             const { error: err } = await db('jugadores').delete().eq('id', jugadorEliminar.id);
             if (err) throw err;
             setJugadores((prev) => prev.filter((j) => j.id !== jugadorEliminar.id));
+            toast({ title: 'Jugador eliminado', description: jugadorEliminar.nombre, tone: 'info' });
             setJugadorEliminar(null);
         } catch (e) {
             console.error('Error eliminando jugador:', e);
@@ -218,6 +224,11 @@ export function JugadoresPage() {
             if (actualizado) {
                 setJugadores((prev) => prev.map((j) => (j.id === actualizado.id ? actualizado : j)));
             }
+            toast({
+                title: 'Cartón asignado',
+                description: `${asignarA.nombre} · Cartón #${numeroElegido ?? '?'}`,
+                tone: 'success',
+            });
             setAsignarA(null);
             setCartonElegido('');
         } catch (e) {
@@ -240,6 +251,7 @@ export function JugadoresPage() {
             if (actualizado) {
                 setJugadores((prev) => prev.map((j) => (j.id === actualizado.id ? actualizado : j)));
             }
+            toast({ title: 'Cartón quitado', description: actualizado?.nombre, tone: 'info' });
             setQuitarA(null);
         } catch (e) {
             console.error('Error quitando cartón:', e);
@@ -251,9 +263,11 @@ export function JugadoresPage() {
         return (
             <div className="p-6">
                 <h1 className="text-2xl font-bold mb-4">Directorio de Jugadores</h1>
-                <div className="flex justify-center items-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                </div>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <SkeletonPanel />
+                <SkeletonPanel />
+                <SkeletonPanel />
+            </div>
             </div>
         );
     }
@@ -276,20 +290,23 @@ export function JugadoresPage() {
             </h1>
 
             {!eventoActivo ? (
-                <div className="text-center py-12">
-                    <p className="text-slate-500 dark:text-slate-400 mb-4">
-                        Selecciona un evento activo para gestionar jugadores.
-                    </p>
-                    <Button variant="primary" onClick={() => (window.location.href = '/eventos')}>
-                        Ir a Eventos
-                    </Button>
-                </div>
+                <EmptyState
+                    title="Sin evento activo"
+                    description="Selecciona un evento activo para gestionar jugadores."
+                    action={
+                        <Button variant="primary" onClick={() => navigate('/eventos')}>
+                            Ir a Eventos
+                        </Button>
+                    }
+                />
             ) : (
                 <div className="space-y-4">
                     {error && (
-                        <div className="rounded-lg bg-red-50 dark:bg-red-900/30 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                            {error}
-                        </div>
+                        <ErrorState
+                            title="No se pudo cargar el directorio"
+                            message={error}
+                            onRetry={() => void cargar()}
+                        />
                     )}
 
                     {/* Encabezado + buscador */}
@@ -315,14 +332,15 @@ export function JugadoresPage() {
 
                     {/* Lista */}
                     {jugadores.length === 0 ? (
-                        <div className="panel p-6 text-center sm:p-10">
-                            <p className="text-slate-500 dark:text-slate-400 mb-4">
-                                No hay jugadores registrados en este evento.
-                            </p>
-                            <Button variant="primary" onClick={() => setMostrarModalCrear(true)}>
-                                Agregar primer jugador
-                            </Button>
-                        </div>
+                        <EmptyState
+                            title="Sin jugadores en este evento"
+                            description="Agregá el primer jugador para asignarle un cartón."
+                            action={
+                                <Button variant="primary" onClick={() => setMostrarModalCrear(true)}>
+                                    Agregar primer jugador
+                                </Button>
+                            }
+                        />
                     ) : jugadoresFiltrados.length === 0 ? (
                         <p className="text-center py-10 text-slate-500 dark:text-slate-400">
                             No hay jugadores que coincidan con “{busqueda}”.

@@ -1,7 +1,9 @@
+import { useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 /** Página de Carga + OCR de cartones (4 niveles). */
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { useOCR } from '../hooks/useOCR';
-import { Button, ClearableInput } from '../components/ui';
+import { Button, ClearableInput, EmptyState, useToast } from '../components/ui';
 import { GrillaEditable } from '../components/ocr/GrillaEditable';
 import { SemaforoConfianza } from '../components/ocr/SemaforoConfianza';
 import { GamePanel } from '../components/game/GamePanel';
@@ -40,8 +42,27 @@ function ControlRango({
 }
 
 export function CargaPage() {
+    const navigate = useNavigate();
+    const { toast } = useToast();
     const { eventoActivo } = useEventoActivo();
     const ocr = useOCR(eventoActivo?.id ?? null);
+
+    // Confirmación al terminar de guardar (la fase 'listo' la setea el hook).
+    const fasePrevia = useRef(ocr.fase);
+    useEffect(() => {
+        if (fasePrevia.current === ocr.fase) return;
+
+        if (ocr.fase === 'listo' && ocr.resultado) {
+            const { insertados, duplicados, errores } = ocr.resultado;
+            toast({
+                title: 'Cartones guardados',
+                description: `${insertados} insertado(s) · ${duplicados} duplicado(s) · ${errores.length} error(es)`,
+                tone: errores.length > 0 ? 'warning' : 'success',
+            });
+        }
+
+        fasePrevia.current = ocr.fase;
+    }, [ocr.fase, ocr.resultado, toast]);
 
     const validos = ocr.cartones.filter((carton) => carton.incluir && carton.errores.length === 0);
     const porcentaje =
@@ -62,14 +83,15 @@ export function CargaPage() {
             </div>
 
             {!eventoActivo ? (
-                <div className="text-center py-12">
-                    <p className="text-slate-500 dark:text-slate-400 mb-4">
-                        Seleccioná un evento activo para cargar cartones.
-                    </p>
-                    <Button variant="primary" onClick={() => (window.location.href = '/eventos')}>
-                        Ir a Eventos
-                    </Button>
-                </div>
+                <EmptyState
+                    title="Sin evento activo"
+                    description="Seleccioná un evento activo para cargar cartones."
+                    action={
+                        <Button variant="primary" onClick={() => navigate('/eventos')}>
+                            Ir a Eventos
+                        </Button>
+                    }
+                />
             ) : (
                 <>
                     {/* ---------- N1: carga ---------- */}

@@ -2,7 +2,7 @@
 import React from 'react';
 import { useEventos } from '../lib/hooks';
 import { useEventoActivo } from '../hooks/useEventoActivo';
-import { Button, ClearableInput, Dialog } from '../components/ui';
+import { Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 
 type EstadoEvento = 'borrador' | 'activo' | 'finalizado';
 
@@ -15,6 +15,7 @@ interface EventoEditState {
 export function EventsPage() {
     const { eventos, cargando, error, crearEvento, actualizarEvento, actualizarEstado, eliminarEvento, refrescar } = useEventos();
     const { activarEvento } = useEventoActivo();
+    const { toast } = useToast();
     const [mostrarFormulario, setMostrarFormulario] = React.useState(false);
     const [nuevoNombre, setNuevoNombre] = React.useState('');
     const [nuevaSerie, setNuevaSerie] = React.useState('');
@@ -29,7 +30,9 @@ export function EventsPage() {
 
     const handleCrear = async () => {
         if (!nuevoNombre.trim() || !nuevaSerie.trim()) return;
-        await crearEvento(nuevoNombre.trim(), nuevaSerie.trim());
+        const nombre = nuevoNombre.trim();
+        await crearEvento(nombre, nuevaSerie.trim());
+        toast({ title: 'Evento creado', description: nombre, tone: 'success' });
         setMostrarFormulario(false);
         setNuevoNombre('');
         setNuevaSerie('');
@@ -38,6 +41,7 @@ export function EventsPage() {
     const handleEditar = async (evento: EventoEditState) => {
         if (!evento.nombre.trim() || !evento.serie.trim()) return;
         await actualizarEvento(evento.id, evento.nombre.trim(), evento.serie.trim());
+        toast({ title: 'Evento actualizado', description: evento.nombre.trim(), tone: 'success' });
         setEditandoEvento(null);
         await refrescar();
     };
@@ -49,6 +53,7 @@ export function EventsPage() {
     const handleEliminar = async () => {
         if (!eliminarConfirmar) return;
         await eliminarEvento(eliminarConfirmar.id);
+        toast({ title: 'Evento eliminado', description: eliminarConfirmar.nombre, tone: 'info' });
         setEliminarConfirmar(null);
     };
 
@@ -59,6 +64,11 @@ export function EventsPage() {
             // Activa este evento y desactiva cualquier otro activo.
             await activarEvento(activarConfirmar.id);
             await refrescar();
+            toast({
+                title: 'Evento activado',
+                description: `${activarConfirmar.nombre} es ahora el evento activo.`,
+                tone: 'success',
+            });
             setActivarConfirmar(null);
         } catch (e) {
             setErrorAccion(e instanceof Error ? e.message : 'No se pudo activar el evento');
@@ -84,9 +94,11 @@ export function EventsPage() {
         return (
             <div className="p-6">
                 <h1 className="text-2xl font-bold mb-4">Mis Eventos</h1>
-                <div className="flex justify-center items-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                </div>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <SkeletonPanel />
+                <SkeletonPanel />
+                <SkeletonPanel />
+            </div>
             </div>
         );
     }
@@ -101,9 +113,12 @@ export function EventsPage() {
             </div>
 
             {error && (
-                <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg dark:bg-red-900/30 dark:text-red-300">
-                    {error}
-                </div>
+                <ErrorState
+                    className="mb-4"
+                    title="No se pudieron cargar los eventos"
+                    message={error}
+                    onRetry={() => void refrescar()}
+                />
             )}
 
             {errorAccion && (
@@ -113,14 +128,15 @@ export function EventsPage() {
             )}
 
             {eventos.length === 0 ? (
-                <div className="text-center py-12">
-                    <p className="text-slate-500 dark:text-slate-400 mb-4">
-                        No tienes eventos creados. ¡Crea uno nuevo para empezar!
-                    </p>
-                    <Button variant="outline" onClick={() => setMostrarFormulario(true)}>
-                        Crear primer evento
-                    </Button>
-                </div>
+                <EmptyState
+                    title="No tenés eventos creados"
+                    description="Creá tu primer evento para generar cartones y organizar sorteos."
+                    action={
+                        <Button variant="primary" onClick={() => setMostrarFormulario(true)}>
+                            Crear primer evento
+                        </Button>
+                    }
+                />
             ) : (
                 <div className="grid gap-4">
                     {eventos.map(evento => {

@@ -1,8 +1,9 @@
+import { useNavigate } from 'react-router-dom';
 /** Historial de Sorteos y Estadísticas (P2: datos reales de Supabase) */
 import React from 'react';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
-import { Button, Dialog } from '../components/ui';
+import { Button, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import { GamePanel } from '../components/game/GamePanel';
 import { StatTile } from '../components/game/StatTile';
@@ -62,6 +63,8 @@ function fecha(ts: string | null): string {
 }
 
 export function SorteosPage() {
+    const navigate = useNavigate();
+    const { toast } = useToast();
     // Fuente única de verdad del evento activo.
     const { eventoActivo } = useEventoActivo();
 
@@ -194,6 +197,12 @@ export function SorteosPage() {
                 fecha(g.timestamp),
             ]),
         ]);
+
+        toast({
+            title: 'CSV de ganadores descargado',
+            description: `${ganadores.length} registro(s) · Serie ${serie}`,
+            tone: 'success',
+        });
     };
 
     const exportarBolillas = () => {
@@ -207,15 +216,23 @@ export function SorteosPage() {
                 fecha(b.timestamp),
             ]),
         ]);
+
+        toast({
+            title: 'CSV de bolillas descargado',
+            description: `${bolillas.length} bolilla(s) · Serie ${serie}`,
+            tone: 'success',
+        });
     };
 
     if (cargando) {
         return (
             <div className="p-6">
                 <h1 className="text-2xl font-bold mb-4">Historial de Sorteos</h1>
-                <div className="flex justify-center items-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                </div>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <SkeletonPanel />
+                <SkeletonPanel />
+                <SkeletonPanel />
+            </div>
             </div>
         );
     }
@@ -232,20 +249,23 @@ export function SorteosPage() {
             </h1>
 
             {!eventoActivo ? (
-                <div className="text-center py-12">
-                    <p className="text-slate-500 dark:text-slate-400 mb-4">
-                        Selecciona un evento activo para ver su historial.
-                    </p>
-                    <Button variant="primary" onClick={() => (window.location.href = '/eventos')}>
-                        Ir a Eventos
-                    </Button>
-                </div>
+                <EmptyState
+                    title="Sin evento activo"
+                    description="Selecciona un evento activo para ver su historial."
+                    action={
+                        <Button variant="primary" onClick={() => navigate('/eventos')}>
+                            Ir a Eventos
+                        </Button>
+                    }
+                />
             ) : (
                 <div className="space-y-6">
                     {error && (
-                        <div className="rounded-lg bg-red-50 dark:bg-red-900/30 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                            {error}
-                        </div>
+                        <ErrorState
+                            title="No se pudo cargar el historial"
+                            message={error}
+                            onRetry={() => void cargar(true)}
+                        />
                     )}
 
                     {/* Estadísticas del evento */}
