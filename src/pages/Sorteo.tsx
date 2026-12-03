@@ -4,13 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { useSorteo } from '../lib/useSorteo';
 import { Button, ClearableInput, Dialog } from '../components/ui';
-
-/** Estilo del Flashboard: 15 columnas x 6 filas = 90 bolillas. */
-const FLAPPEDOR_ESTILO: React.CSSProperties = {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
-    gap: '0.25rem',
-};
+import { Ball } from '../components/game/Ball';
+import { Flashboard } from '../components/game/Flashboard';
 
 export function SorteoPage() {
     // Fuente única de verdad del evento activo.
@@ -107,94 +102,80 @@ export function SorteoPage() {
         const totalBingos = estado.ganadores.filter((g) => g.tipo_premio === 'bingo').length;
 
         return (
-            <div className="fixed inset-0 z-[80] bg-black text-white overflow-auto">
-                <div className="min-h-full flex flex-col items-center justify-center gap-6 p-6">
+            <div className="fixed inset-0 z-[80] overflow-y-auto bg-[#070B16] text-white">
+                <div className="flex min-h-full flex-col items-center justify-center gap-4 p-4 sm:gap-6 sm:p-6">
                     {/* Cabecera */}
                     <div className="text-center">
-                        <h1 className="text-4xl font-bold text-white">
+                        <h1 className="num-bingo text-display leading-none text-white">
                             {eventoActivo?.nombre_evento || 'BINGO'}
                         </h1>
-                        <p className="text-xl text-gold mt-1">
+                        <p className="mt-1 text-base text-gold sm:text-xl">
                             Serie: {eventoActivo?.serie || '---'}
                         </p>
                     </div>
 
                     {/* Bolilla actual */}
                     <div className="flex flex-col items-center">
-                        <div className="w-44 h-44 rounded-full bg-gold flex items-center justify-center shadow-2xl ring-8 ring-gold/30">
-                            {estado.bolillaActual !== null ? (
-                                <span className="text-7xl font-bold text-black tabular-nums">
-                                    {estado.bolillaActual.toString().padStart(2, '0')}
-                                </span>
-                            ) : (
-                                <span className="text-5xl font-bold text-black/40">--</span>
-                            )}
-                        </div>
-                        <p className="mt-3 text-lg font-semibold tracking-widest text-gold">
+                        <Ball numero={estado.bolillaActual} tamano="tv" />
+                        <p className="mt-2 text-sm font-semibold tracking-widest text-gold sm:text-lg">
                             BOLILLA ACTUAL
                         </p>
                     </div>
 
                     {/* Flashboard 1-90 */}
-                    <section className="w-full max-w-5xl rounded-xl bg-white/10 p-4">
-                        <h2 className="mb-3 text-center text-xl font-bold tracking-wide text-white">
+                    <section className="w-full max-w-5xl rounded-xl bg-white/10 p-3 sm:p-4">
+                        <h2 className="num-bingo mb-2 text-center text-lg text-white sm:mb-3 sm:text-xl">
                             FLASHBOARD 1–90
                         </h2>
-                        <div style={FLAPPEDOR_ESTILO}>
-                            {Array.from({ length: 90 }, (_, i) => i + 1).map((num) => {
-                                const salio = estado.bolillas.includes(num);
-                                const esActual = estado.bolillaActual === num;
-                                return (
-                                    <div
-                                        key={num}
-                                        className={`flex h-9 items-center justify-center rounded text-sm font-bold tabular-nums transition-colors ${
-                                            esActual
-                                                ? 'bg-gold text-black ring-2 ring-white'
-                                                : salio
-                                                  ? 'bg-gold/70 text-black'
-                                                  : 'bg-white/15 text-white'
-                                        }`}
-                                    >
-                                        {num.toString().padStart(2, '0')}
-                                    </div>
-                                );
-                            })}
-                        </div>
+                        <Flashboard
+                            bolillas={estado.bolillas}
+                            actual={estado.bolillaActual}
+                            proyeccion
+                        />
                     </section>
 
                     {/* Contadores */}
-                    <div className="grid w-full max-w-5xl grid-cols-3 gap-3">
-                        <div className="rounded-lg bg-gold/20 p-3 text-center">
-                            <p className="text-xs uppercase tracking-wide text-gold">Sorteadas</p>
-                            <p className="text-3xl font-bold text-white tabular-nums">
+                    <div className="grid w-full max-w-5xl grid-cols-3 gap-2 sm:gap-3">
+                        <div className="rounded-lg bg-gold/20 p-2 text-center sm:p-3">
+                            <p className="text-[0.65rem] uppercase tracking-wide text-gold sm:text-xs">
+                                Sorteadas
+                            </p>
+                            <p className="num-bingo text-2xl leading-none text-white sm:text-3xl">
                                 {estado.bolillas.length}
                             </p>
                         </div>
-                        <div className="rounded-lg bg-white/10 p-3 text-center">
-                            <p className="text-xs uppercase tracking-wide text-slate-300">Restantes</p>
-                            <p className="text-3xl font-bold text-white tabular-nums">
+                        <div className="rounded-lg bg-white/10 p-2 text-center sm:p-3">
+                            <p className="text-[0.65rem] uppercase tracking-wide text-slate-300 sm:text-xs">
+                                Restantes
+                            </p>
+                            <p className="num-bingo text-2xl leading-none text-white sm:text-3xl">
                                 {bolillasRestantes}
                             </p>
                         </div>
-                        <div className="rounded-lg bg-green-500/20 p-3 text-center">
-                            <p className="text-xs uppercase tracking-wide text-green-300">Bingos</p>
-                            <p className="text-3xl font-bold text-white tabular-nums">{totalBingos}</p>
+                        <div className="rounded-lg bg-green-500/20 p-2 text-center sm:p-3">
+                            <p className="text-[0.65rem] uppercase tracking-wide text-green-300 sm:text-xs">
+                                Bingos
+                            </p>
+                            <p className="num-bingo text-2xl leading-none text-white sm:text-3xl">
+                                {totalBingos}
+                            </p>
                         </div>
                     </div>
 
                     {/* Controles */}
-                    <div className="flex flex-wrap items-center justify-center gap-3">
+                    <div className="flex w-full max-w-5xl flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center sm:gap-3">
                         {estado.estaEnCurso ? (
                             <>
                                 <Button
                                     variant="gold"
                                     onClick={handleSortear}
                                     disabled={bolillasRestantes <= 0}
-                                    className="px-6 py-3 text-lg"
+                                    size="lg"
+                                    className="w-full sm:w-auto"
                                 >
                                     Sortear
                                 </Button>
-                                <div className="w-48">
+                                <div className="w-full sm:w-48">
                                     <ClearableInput
                                         type="number"
                                         min={1}
@@ -211,7 +192,8 @@ export function SorteoPage() {
                             <Button
                                 variant="primary"
                                 onClick={iniciarSorteo}
-                                className="px-6 py-3 text-lg"
+                                size="lg"
+                                className="w-full sm:w-auto"
                             >
                                 {estado.bolillas.length > 0 ? 'Reanudar sorteo' : 'Iniciar sorteo'}
                             </Button>
@@ -219,7 +201,8 @@ export function SorteoPage() {
                         <Button
                             variant="outline"
                             onClick={() => cambiarProyeccion(false)}
-                            className="px-6 py-3 text-lg"
+                            size="lg"
+                            className="w-full border-slate-600 text-white hover:bg-white/10 sm:w-auto"
                         >
                             Salir (Esc)
                         </Button>
@@ -237,7 +220,7 @@ export function SorteoPage() {
 
     // ---------- Vista normal ----------
     return (
-        <div className="p-6 max-w-4xl mx-auto">
+        <div className="w-full max-w-4xl mx-auto">
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-6">
                 Sorteo en Vivo
             </h1>
@@ -299,14 +282,8 @@ export function SorteoPage() {
                         </div>
 
                         {/* Bolilla actual */}
-                        <div className="flex items-center justify-center gap-4 mb-4">
-                            <div className="w-20 h-20 rounded-full bg-gold flex items-center justify-center">
-                                <span className="text-3xl font-bold text-black tabular-nums">
-                                    {estado.bolillaActual !== null
-                                        ? estado.bolillaActual.toString().padStart(2, '0')
-                                        : '--'}
-                                </span>
-                            </div>
+                        <div className="mb-4 flex items-center justify-center">
+                            <Ball numero={estado.bolillaActual} tamano="md" />
                         </div>
 
                         {/* Controles */}

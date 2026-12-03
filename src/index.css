@@ -50,23 +50,23 @@
 }
 
 .dark {
-  --color-bg-primary: #0F172A;
-  --color-bg-secondary: #1E293B;
-  --color-bg-tertiary: #334155;
-  --color-bg-paper: #1A1A2E;
-  --color-bg-card: #1E293B;
-  --color-bg-hover: #334155;
-  --color-bg-active: #475569;
+  --color-bg-primary: #0B1020;
+  --color-bg-secondary: #131A2E;
+  --color-bg-tertiary: #1B2440;
+  --color-bg-paper: #0F172A;
+  --color-bg-card: #131A2E;
+  --color-bg-hover: #1F2A44;
+  --color-bg-active: #2A3552;
 
-  --color-text-primary: #F8FAFC;
-  --color-text-secondary: #F1F5F9;
+  --color-text-primary: #F1F5F9;
+  --color-text-secondary: #E2E8F0;
   --color-text-tertiary: #CBD5E1;
-  --color-text-inverse: #0F172A;
+  --color-text-inverse: #0B1020;
   --color-text-muted: #94A3B8;
 
-  --color-border-light: #334155;
-  --color-border-medium: #475569;
-  --color-border-dark: #64748B;
+  --color-border-light: #1F2A44;
+  --color-border-medium: #2A3552;
+  --color-border-dark: #3B4A6B;
 
   --color-primary: #60A5FA;
   --color-primary-hover: #93C5FD;
@@ -185,6 +185,56 @@ body {
 .card:hover {
   box-shadow: var(--shadow-card-hover);
   border-color: var(--color-border-medium);
+}
+
+/* ============================================================
+   Primitivas de la plataforma de juegos (Sala de Bingo)
+   ============================================================ */
+
+/* Superficies por elevación (siguen el tema claro/oscuro) */
+.surface-1 {
+  background-color: var(--color-bg-secondary);
+}
+
+.surface-2 {
+  background-color: var(--color-bg-tertiary);
+}
+
+/* Panel canónico: reemplaza la mezcla de card + bg + border */
+.panel {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.panel-hover:hover {
+  border-color: var(--color-border-medium);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* Foco consistente en toda la plataforma */
+.focus-ring:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Números de bingo: identidad de sala + alineación tabular */
+.num-bingo {
+  font-family: 'Bangers', 'Inter', system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tile del flashboard (bolillas 1-90) */
+.flashboard-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  border-radius: 0.375rem;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 /* Button base */
@@ -510,14 +560,11 @@ body {
    Alert Banner (for Línea/Bingo notifications)
    ============================================================ */
 .alert-banner {
-  position: fixed;
-  top: calc(var(--header-height) + 1rem);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 70;
-  min-width: 300px;
-  max-width: 90vw;
-  padding: 1rem 1.5rem;
+  /* El posicionamiento y el apilado los resuelve el contenedor en AppLayout. */
+  position: relative;
+  width: 100%;
+  max-width: 32rem;
+  padding: 0.875rem 1.25rem;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-lg);
   display: flex;

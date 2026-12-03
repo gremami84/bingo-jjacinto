@@ -1,9 +1,29 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0B1020" />
     <title>Bingo Jacinto</title>
+    <script>
+      // Aplica el tema antes del primer paint para evitar el flash blanco.
+      (function () {
+        try {
+          var guardado = localStorage.getItem('bingo-jacinto-theme');
+          var raiz = document.documentElement;
+          if (guardado === 'light') {
+            raiz.classList.remove('dark');
+            raiz.style.colorScheme = 'light';
+          } else {
+            raiz.classList.add('dark');
+            raiz.style.colorScheme = 'dark';
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

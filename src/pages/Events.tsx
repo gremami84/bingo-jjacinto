@@ -92,7 +92,7 @@ export function EventsPage() {
     }
 
     return (
-        <div className="p-6 max-w-4xl mx-auto">
+        <div className="w-full max-w-4xl mx-auto">
             <div className="flex items-center justify-between mb-6">
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Mis Eventos</h1>
                 <Button variant="primary" onClick={() => setMostrarFormulario(true)}>

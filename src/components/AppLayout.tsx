@@ -118,15 +118,6 @@ function LogOutIcon({ className = 'w-5 h-5' }: { className?: string }) {
   );
 }
 
-function XIcon({ className = 'w-5 h-5' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  );
-}
-
 function CheckIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -145,42 +136,9 @@ function AwardIcon({ className = 'w-5 h-5' }: { className?: string }) {
 }
 
 // ============================================================
-// Banner de Alertas (Línea / Bingo)
+// Banner de Alertas (Línea / Bingo) — componente compartido
 // ============================================================
-interface AlertBannerProps {
-  mensaje: string;
-  tipo: 'linea' | 'bingo';
-  onClose: () => void;
-}
-
-function AlertBanner({ mensaje, tipo, onClose }: AlertBannerProps) {
-  return (
-    <div
-      className={`alert-banner ${tipo} animate-slide-in-right`}
-      role="alert"
-      aria-live="polite"
-    >
-      <div className="flex items-center gap-3">
-        {tipo === 'linea' ? (
-          <AwardIcon className="w-6 h-6 animate-bounce-subtle" />
-        ) : (
-          <AwardIcon className="w-6 h-6 animate-wiggle" />
-        )}
-        <div>
-          <p className="font-bold text-lg">{tipo === 'linea' ? '¡LÍNEA!' : '¡BINGO!'}</p>
-          <p className="text-sm opacity-90">{mensaje}</p>
-        </div>
-      </div>
-      <button
-        onClick={onClose}
-        className="p-1 rounded hover:bg-black/10 transition-colors"
-        aria-label="Cerrar alerta"
-      >
-        <XIcon className="w-5 h-5" />
-      </button>
-    </div>
-  );
-}
+import { AlertBanner } from './game/AlertBanner';
 
 // ============================================================
 // Selector de Evento Activo (Dropdown en Header)
@@ -301,46 +259,94 @@ function EventoActivoSelector({ eventoActivo, eventos, onSelect }: EventoActivoS
 // ============================================================
 // Sidebar Component
 // ============================================================
-function Sidebar({ collapsed, onToggleCollapsed }: { collapsed: boolean; onToggleCollapsed: () => void }) {
+interface SidebarProps {
+  collapsed: boolean;
+  abierto: boolean;
+  onCerrar: () => void;
+  onToggleCollapsed: () => void;
+  eventoActivo: EventoSelector | null;
+  eventos: EventoSelector[];
+  loadingEventos: boolean;
+  setEventoActivo: (evento: EventoSelector | null) => Promise<void>;
+}
+
+function Sidebar({
+  collapsed,
+  abierto,
+  onCerrar,
+  onToggleCollapsed,
+  eventoActivo,
+  eventos,
+  loadingEventos,
+  setEventoActivo,
+}: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
 
   const handleNavClick = (path: string) => {
     navigate(path);
-    // En móvil, cerrar sidebar tras navegar
-    if (window.innerWidth < 1024) {
-      // El sidebar se cierra via estado en AppLayout
-    }
+    // En móvil el drawer se cierra al navegar.
+    onCerrar();
   };
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-[40] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 sidebar-transition flex flex-col
-        ${collapsed ? 'w-[72px]' : 'w-[280px]'}`}
+      id="app-sidebar"
+      className={`fixed inset-y-0 left-0 z-[60] flex w-[280px] flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900
+        transition-transform duration-300 ease-out lg:translate-x-0
+        ${collapsed ? 'lg:w-[72px]' : 'lg:w-[280px]'}
+        ${abierto ? 'translate-x-0' : '-translate-x-full'}`}
       aria-label="Navegación principal"
     >
       {/* Logo / Brand */}
-      <div className={`flex items-center justify-between h-16 px-4 border-b border-slate-200 dark:border-slate-800 ${collapsed ? 'justify-center' : ''}`}>
-        {!collapsed && (
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-              <AwardIcon className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="font-bold text-lg text-slate-900 dark:text-slate-100">Bingo Jacinto</h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Panel Organizador</p>
-            </div>
+      <div className={`flex h-16 items-center justify-between gap-2 border-b border-slate-200 px-4 dark:border-slate-800 ${collapsed ? 'lg:justify-center' : ''}`}>
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-gold">
+            <AwardIcon className="h-6 w-6 text-slate-900" />
           </div>
-        )}
+          <div className={`min-w-0 ${collapsed ? 'lg:hidden' : ''}`}>
+            <h1 className="num-bingo truncate text-lg leading-tight text-slate-900 dark:text-slate-100">
+              Bingo Jacinto
+            </h1>
+            <p className="truncate text-xs text-slate-500 dark:text-slate-400">Sala de Bingo</p>
+          </div>
+        </div>
+
+        {/* Cerrar drawer (solo móvil) */}
+        <button
+          type="button"
+          onClick={onCerrar}
+          className="flex h-9 w-9 flex-none items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden"
+          aria-label="Cerrar menú"
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+
         <button
           onClick={onToggleCollapsed}
-          className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          className="hidden rounded-lg p-2 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 lg:flex"
           aria-label={collapsed ? 'Expandir menú' : 'Colapsar menú'}
           aria-expanded={!collapsed}
         >
           {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
         </button>
+      </div>
+
+      {/* Selector de evento (solo móvil / tablet) */}
+      <div className="border-b border-slate-200 px-3 py-3 dark:border-slate-800 lg:hidden">
+        <p className="mb-1.5 px-1 text-[0.65rem] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          Evento activo
+        </p>
+        <EventoActivoSelector
+          eventoActivo={eventoActivo}
+          eventos={eventos}
+          onSelect={setEventoActivo}
+          loading={loadingEventos}
+        />
       </div>
 
       {/* Navegación */}
@@ -353,18 +359,20 @@ function Sidebar({ collapsed, onToggleCollapsed }: { collapsed: boolean; onToggl
                 <NavLink
                   to={item.path}
                   onClick={() => handleNavClick(item.path)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-all duration-200 ${
                     isActive
                       ? 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary'
                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  } ${collapsed ? 'justify-center' : ''}`}
+                  } ${collapsed ? 'lg:justify-center' : ''}`}
                   aria-current={isActive ? 'page' : undefined}
                   title={collapsed ? item.label : undefined}
                 >
                   <span className="flex-shrink-0">{item.icon}</span>
-                  {!collapsed && <span className="font-medium">{item.label}</span>}
-                  {item.badge && !collapsed && (
-                    <span className="ml-auto px-2 py-0.5 text-xs font-bold bg-primary text-white rounded-full">
+                  <span className={`truncate font-medium ${collapsed ? 'lg:hidden' : ''}`}>
+                    {item.label}
+                  </span>
+                  {item.badge && (
+                    <span className={`ml-auto px-2 py-0.5 text-xs font-bold bg-primary text-white rounded-full ${collapsed ? 'lg:hidden' : ''}`}>
                       {item.badge}
                     </span>
                   )}
@@ -376,10 +384,10 @@ function Sidebar({ collapsed, onToggleCollapsed }: { collapsed: boolean; onToggl
       </nav>
 
       {/* Usuario / Footer */}
-      <div className={`p-4 border-t border-slate-200 dark:border-slate-800 ${collapsed ? 'hidden' : ''}`}>
-        <div className="flex items-center gap-3 mb-3">
-          <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
-            <UserIcon className="w-5 h-5 text-primary" />
+      <div className={`border-t border-slate-200 p-4 dark:border-slate-800 ${collapsed ? 'lg:hidden' : ''}`}>
+        <div className="mb-3 flex items-center gap-3">
+          <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-gold/15">
+            <UserIcon className="h-5 w-5 text-gold" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-medium text-sm text-slate-900 dark:text-slate-100 truncate">
@@ -430,22 +438,33 @@ function Header({
 }) {
   return (
     <header
-      className={`fixed top-0 right-0 z-[50] h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800 header-transition flex items-center gap-4 px-4
-        ${collapsed ? 'left-[72px] w-[calc(100%-72px)]' : 'left-[280px] w-[calc(100%-280px)]'}
-        ${sidebarOpen ? 'left-0 w-full' : ''}`}
+      className={`fixed top-0 left-0 right-0 z-[50] flex h-16 items-center gap-2 border-b border-slate-200 bg-white/90 px-3 backdrop-blur-lg dark:border-slate-800 dark:bg-slate-950/80 sm:gap-3 sm:px-4
+        lg:w-full
+        ${collapsed ? 'lg:left-[72px] lg:w-[calc(100%-72px)]' : 'lg:left-[280px] lg:w-[calc(100%-280px)]'}`}
     >
       {/* Mobile menu toggle */}
       <button
         onClick={onToggleSidebar}
-        className="lg:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-        aria-label="Abrir menú"
+        className="flex h-11 w-11 flex-none items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
+        aria-label={sidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
         aria-expanded={sidebarOpen}
+        aria-controls="app-sidebar"
       >
         <MenuIcon />
       </button>
 
-      {/* Spacer */}
-      <div className="flex-1" />
+      {/* Título compacto (móvil) */}
+      <div className="min-w-0 flex-1 lg:hidden">
+        <p className="num-bingo truncate text-base leading-tight text-slate-900 dark:text-slate-100">
+          Bingo Jacinto
+        </p>
+        <p className="truncate text-[0.7rem] text-slate-500 dark:text-slate-400">
+          {eventoActivo ? `${eventoActivo.nombre_evento} · ${eventoActivo.serie}` : 'Sin evento activo'}
+        </p>
+      </div>
+
+      {/* Spacer (desktop) */}
+      <div className="hidden flex-1 lg:block" />
 
       {/* Evento Activo Selector */}
       <div className="hidden lg:block">
@@ -460,7 +479,7 @@ function Header({
       {/* Theme Toggle */}
       <button
         onClick={onToggleTheme}
-        className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        className="flex h-11 w-11 flex-none items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
         aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
       >
         {isDark ? <SunIcon /> : <MoonIcon />}
@@ -469,11 +488,11 @@ function Header({
       {/* Projection Mode Button */}
       <button
         onClick={onProjectionClick}
-        className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-secondary text-white rounded-lg hover:bg-secondary-hover transition-colors font-medium text-sm"
+        className="hidden min-h-touch items-center gap-2 rounded-lg bg-secondary px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-secondary-hover md:flex"
         aria-label="Abrir modo proyección Smart TV"
       >
         <TVIcon />
-        <span>Proyección TV</span>
+        <span className="hidden lg:inline">Proyección TV</span>
       </button>
     </header>
   );
@@ -507,6 +526,40 @@ export function AppLayout({ children }: AppLayoutProps) {
   const handleProjectionClick = useCallback(() => {
     navigate('/sorteo?projection=true');
   }, [navigate]);
+
+  // Detectar viewport móvil: el modo colapsado es solo de escritorio.
+  const [esMovil, setEsMovil] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 1024
+  );
+
+  useEffect(() => {
+    const consulta = window.matchMedia('(max-width: 1023px)');
+    const alCambiar = (e: MediaQueryListEvent) => {
+      setEsMovil(e.matches);
+      if (!e.matches) setSidebarOpen(false);
+    };
+    setEsMovil(consulta.matches);
+    consulta.addEventListener('change', alCambiar);
+    return () => consulta.removeEventListener('change', alCambiar);
+  }, []);
+
+  const colapsado = sidebarCollapsed && !esMovil;
+
+  // Cerrar el drawer al cambiar de ruta
+  const { pathname } = useLocation();
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
+
+  // Cerrar el drawer con Escape
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const alPresionar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', alPresionar);
+    return () => window.removeEventListener('keydown', alPresionar);
+  }, [sidebarOpen]);
 
   // Suscribirse a ganadores en tiempo real para banner de alertas
   useEffect(() => {
@@ -545,7 +598,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   if (authLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
+      <div className="flex h-screen items-center justify-center bg-[var(--color-bg-primary)]">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
       </div>
     );
@@ -559,16 +612,22 @@ export function AppLayout({ children }: AppLayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
-      {/* Sidebar */}
+    <div className="min-h-screen bg-[var(--color-bg-primary)] text-slate-900 dark:text-slate-100">
+      {/* Sidebar (fija en escritorio, drawer en móvil) */}
       <Sidebar
-        collapsed={sidebarCollapsed}
+        collapsed={colapsado}
+        abierto={sidebarOpen}
+        onCerrar={() => setSidebarOpen(false)}
         onToggleCollapsed={toggleSidebar}
+        eventoActivo={eventoActivo}
+        eventos={eventos}
+        loadingEventos={loadingEventos}
+        setEventoActivo={setEventoActivo}
       />
 
       {/* Header */}
       <Header
-        collapsed={sidebarCollapsed}
+        collapsed={colapsado}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={toggleSidebar}
         onToggleTheme={toggleTheme}
@@ -580,10 +639,10 @@ export function AppLayout({ children }: AppLayoutProps) {
         setEventoActivo={setEventoActivo}
       />
 
-      {/* Mobile sidebar overlay */}
+      {/* Backdrop del drawer (solo móvil) */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-[39] bg-black/50 lg:hidden"
+          className="fixed inset-0 z-[55] bg-black/60 backdrop-blur-sm lg:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
@@ -591,16 +650,14 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content */}
       <main
-        className={`pt-16 min-h-screen transition-all duration-300
-          ${sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-[280px]'}`}
+        className={`min-h-screen pt-16 transition-[margin] duration-300
+          ${colapsado ? 'lg:ml-[72px]' : 'lg:ml-[280px]'}`}
       >
-        <div className="p-4 lg:p-6">
-          {children}
-        </div>
+        <div className="mx-auto w-full max-w-6xl p-4 sm:p-5 lg:p-6">{children}</div>
       </main>
 
-      {/* Alert Banners */}
-      <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none">
+      {/* Alert Banners (apilables, uno debajo del otro) */}
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(4rem+0.5rem)] z-[70] flex flex-col items-center gap-2 px-4 sm:top-[calc(4rem+1rem)]">
         {alerts.map((alert) => (
           <AlertBanner
             key={alert.id}

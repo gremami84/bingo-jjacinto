@@ -58,8 +58,8 @@ export function Login() {
     const clearForm = () => { setEmail(''); setPassword(''); };
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
-            <div className="w-full max-w-md bg-white rounded-xl shadow-sm p-8 dark:bg-slate-800">
+        <div className="flex min-h-screen w-full items-center justify-center overflow-x-clip bg-[var(--color-bg-primary)] p-4">
+            <div className="mx-auto w-full min-w-0 max-w-md rounded-xl bg-white p-6 shadow-sm dark:bg-slate-800 sm:p-8">
                 <h1 className="text-2xl font-bold text-center text-slate-900 dark:text-slate-100 mb-2">
                     {isLogin ? 'Iniciar sesión' : 'Crear cuenta'}
                 </h1>

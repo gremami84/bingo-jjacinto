@@ -57,6 +57,20 @@ const config: Config = {
         'bingo-xl': ['4.5rem', { lineHeight: '1', letterSpacing: '-0.02em' }],
         'bingo-2xl': ['6rem', { lineHeight: '1', letterSpacing: '-0.02em' }],
         'bingo-3xl': ['8rem', { lineHeight: '1', letterSpacing: '-0.02em' }],
+        // Escala fluida: se adapta de móvil a Smart TV sin media queries extra.
+        display: ['clamp(1.75rem, 4.5vw, 4rem)', { lineHeight: '1.05', letterSpacing: '-0.02em' }],
+        ball: ['clamp(3rem, 11vmin, 9rem)', { lineHeight: '1', letterSpacing: '-0.02em' }],
+        tile: ['clamp(0.65rem, 1.6vmin, 1.35rem)', { lineHeight: '1' }],
+        num: ['clamp(0.8rem, 2.1vmin, 1.2rem)', { lineHeight: '1' }],
+      },
+      minHeight: {
+        touch: '2.75rem',
+      },
+      minWidth: {
+        touch: '2.75rem',
+      },
+      gridTemplateColumns: {
+        '15': 'repeat(15, minmax(0, 1fr))',
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',

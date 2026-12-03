@@ -1,32 +1,47 @@
-/** Componentes UI reutilizables con botones X de limpieza inmediata */
+/** Componentes UI reutilizables: botones táctiles, inputs con ✕ y dialog accesible. */
 import * as React from 'react';
 
-interface ButtonProps {
-    variant?: 'default' | 'destructive' | 'outline' | 'ghost' | 'link' | 'primary' | 'secondary' | 'gold';
-    size?: 'default' | 'sm' | 'lg';
+// ============================================================
+// Button
+// ============================================================
+
+type ButtonVariant =
+    | 'default'
+    | 'destructive'
+    | 'outline'
+    | 'ghost'
+    | 'link'
+    | 'primary'
+    | 'secondary'
+    | 'gold';
+
+type ButtonSize = 'default' | 'sm' | 'lg';
+
+interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
+    variant?: ButtonVariant;
+    size?: ButtonSize;
     className?: string;
     children: React.ReactNode;
-    onClick?: () => void;
-    disabled?: boolean;
-    type?: 'button' | 'submit' | 'reset';
-    'aria-label'?: string;
 }
 
-const variantClasses = {
-    default: 'bg-slate-100 text-slate-900 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
+const variantClasses: Record<ButtonVariant, string> = {
+    default:
+        'bg-slate-100 text-slate-900 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
     destructive: 'bg-red-500 text-white hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700',
-    outline: 'border border-slate-300 bg-transparent hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800',
+    outline:
+        'border border-slate-300 bg-transparent text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800',
     ghost: 'hover:bg-slate-100 text-slate-900 dark:hover:bg-slate-800 dark:text-slate-100',
-    link: 'text-slate-900 underline-offset-4 hover:underline dark:text-slate-100',
-    primary: 'bg-primary text-white hover:bg-blue-600 dark:hover:bg-blue-700',
-    secondary: 'bg-secondary text-white hover:bg-red-600 dark:hover:bg-red-700',
-    gold: 'bg-yellow-500 text-white hover:bg-yellow-600 dark:bg-yellow-600 dark:hover:bg-yellow-700',
+    link: 'text-primary underline-offset-4 hover:underline',
+    primary: 'bg-primary text-white hover:bg-primary-hover shadow-sm',
+    secondary: 'bg-secondary text-white hover:bg-secondary-hover shadow-sm',
+    gold: 'bg-gold text-slate-900 hover:bg-gold-light shadow-sm font-semibold',
 };
 
-const sizeClasses = {
-    default: 'h-10 px-4 py-2',
-    sm: 'h-9 rounded-md px-3',
-    lg: 'h-11 rounded-md px-8',
+// Altura mínima táctil (44 px) salvo en sm, que se usa dentro de filas densas.
+const sizeClasses: Record<ButtonSize, string> = {
+    default: 'min-h-touch px-4 py-2',
+    sm: 'min-h-9 px-3 py-1.5 text-xs sm:text-sm',
+    lg: 'min-h-12 px-6 py-3 text-base',
 };
 
 export function Button({
@@ -34,112 +49,145 @@ export function Button({
     size = 'default',
     className,
     children,
-    onClick,
-    disabled,
     type = 'button',
+    ...rest
 }: ButtonProps) {
     return (
         <button
             type={type}
-            className={`inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 disable-pointer-events:none [&:disabled]:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className ?? ''}`}
-            onClick={onClick}
-            disabled={disabled}
+            className={`inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className ?? ''}`}
+            {...rest}
         >
             {children}
         </button>
     );
 }
 
+// ============================================================
+// Inputs
+// ============================================================
+
+/** Clases compartidas por Input y ClearableInput (altura táctil incluida). */
+const inputBaseClasses =
+    'w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 min-h-touch text-base sm:text-sm shadow-sm transition-colors ' +
+    'placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-transparent ' +
+    'disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:placeholder:text-slate-400';
+
 export function Input({
     className,
     type = 'text',
-    placeholder,
-    value,
-    onChange,
-    onKeyDown,
-    disabled,
-    'aria-label': ariaLabel,
+    ...rest
 }: React.InputHTMLAttributes<HTMLInputElement>) {
-    return (
-        <div className="relative">
-            <input
-                type={type}
-                placeholder={placeholder}
-                value={value}
-                onChange={onChange}
-                onKeyDown={onKeyDown}
-                disabled={disabled}
-                className={`w-full rounded-md border border-slate-300 bg-transparent px-3 py-2 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:placeholder:text-slate-400 dark:focus-visible:ring-primary-600 ${className ?? ''}`}
-                aria-label={ariaLabel}
-            />
-            {value && value !== ''}
-        </div>
-    );
+    return <input type={type} className={`${inputBaseClasses} ${className ?? ''}`} {...rest} />;
 }
 
 export function ClearableInput({
     className,
     type = 'text',
-    placeholder,
-    value,
-    onChange,
     onClear,
+    value,
     disabled,
-    'aria-label': ariaLabel,
+    ...rest
 }: React.InputHTMLAttributes<HTMLInputElement> & {
     onClear?: () => void;
 }) {
+    const tieneValor = value !== undefined && value !== null && String(value) !== '';
+
     return (
         <div className="relative">
             <input
                 type={type}
-                placeholder={placeholder}
                 value={value}
-                onChange={onChange}
                 disabled={disabled}
-                className={`w-full rounded-md border border-slate-300 bg-transparent px-3 py-2 pr-10 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:placeholder:text-slate-400 dark:focus-visible:ring-primary-600 ${className ?? ''}`}
-                aria-label={ariaLabel}
+                className={`${inputBaseClasses} pr-12 ${className ?? ''}`}
+                {...rest}
             />
-            {value && value !== '' && onClear && (
+            {tieneValor && onClear && (
                 <button
                     type="button"
                     onClick={onClear}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 disabled:cursor-not-allowed"
+                    disabled={disabled}
+                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed dark:hover:bg-slate-700 dark:hover:text-slate-200"
                     aria-label="Limpiar"
+                    title="Limpiar"
                 >
-                    ✕
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
                 </button>
             )}
         </div>
     );
 }
 
-export function Dialog({
-    open,
-    onOpenChange,
-    title,
-    description,
-    children,
-    footer,
-}: {
+// ============================================================
+// Dialog
+// ============================================================
+
+interface DialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     title: string;
     description?: string;
     children: React.ReactNode;
     footer?: React.ReactNode;
-}) {
+}
+
+export function Dialog({ open, onOpenChange, title, description, children, footer }: DialogProps) {
+    const tituloId = React.useId();
+    const descripcionId = React.useId();
+
+    // Cerrar con Escape
+    React.useEffect(() => {
+        if (!open) return;
+        const alPresionar = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onOpenChange(false);
+        };
+        window.addEventListener('keydown', alPresionar);
+        return () => window.removeEventListener('keydown', alPresionar);
+    }, [open, onOpenChange]);
+
+    // Bloquear el scroll del fondo mientras el modal está abierto
+    React.useEffect(() => {
+        if (!open) return;
+        const anterior = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = anterior;
+        };
+    }, [open]);
+
     if (!open) return null;
+
     return (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center">
-            <div className="bg-white dark:bg-slate-900 rounded-lg shadow-lg w-full max-w-md mx-4 p-6">
-                <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <div
+            className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+            onMouseDown={(e) => {
+                if (e.target === e.currentTarget) onOpenChange(false);
+            }}
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={tituloId}
+                aria-describedby={description ? descripcionId : undefined}
+                className="flex w-full max-w-[34rem] flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl dark:bg-slate-900 sm:max-h-[90vh] sm:rounded-2xl"
+            >
+                {/* Cabecera fija */}
+                <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-700 sm:p-6 sm:pb-4">
+                    <div className="min-w-0">
+                        <h3
+                            id={tituloId}
+                            className="text-base font-semibold text-slate-900 dark:text-slate-100 sm:text-lg"
+                        >
                             {title}
                         </h3>
                         {description && (
-                            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                            <p
+                                id={descripcionId}
+                                className="mt-1 text-sm text-slate-500 dark:text-slate-400"
+                            >
                                 {description}
                             </p>
                         )}
@@ -147,17 +195,21 @@ export function Dialog({
                     <button
                         type="button"
                         onClick={() => onOpenChange(false)}
-                        className="rounded-sm p-1 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        className="-mr-1 -mt-1 flex h-9 w-9 flex-none items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                         aria-label="Cerrar"
                     >
-                        ✕
+                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
                     </button>
                 </div>
-                <div className="mt-4">
-                    {children}
-                </div>
+
+                {/* Cuerpo con scroll propio */}
+                <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 sm:pt-4">{children}</div>
+
                 {footer && (
-                    <div className="mt-6 flex justify-end gap-2">
+                    <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 p-4 dark:border-slate-700 sm:p-6 sm:pt-4">
                         {footer}
                     </div>
                 )}
