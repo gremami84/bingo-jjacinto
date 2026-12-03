@@ -107,7 +107,7 @@ export function ClearableInput({
                     type="button"
                     onClick={onClear}
                     disabled={disabled}
-                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                    className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed dark:hover:bg-slate-700 dark:hover:text-slate-200"
                     aria-label="Limpiar"
                     title="Limpiar"
                 >
@@ -158,6 +158,57 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         };
     }, [open]);
 
+    // Foco inicial + trampa de Tab dentro del modal + restauración al cerrar
+    const panelRef = React.useRef<HTMLDivElement>(null);
+    const focoPrevioRef = React.useRef<HTMLElement | null>(null);
+
+    React.useEffect(() => {
+        if (!open) return;
+
+        focoPrevioRef.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+        const panel = panelRef.current;
+        const obtenerEnfocables = () =>
+            Array.from(
+                panel?.querySelectorAll<HTMLElement>(
+                    'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+                ) ?? []
+            );
+
+        const primerEnfocable = obtenerEnfocables()[0];
+        (primerEnfocable ?? panel)?.focus();
+
+        const alPresionarTab = (e: KeyboardEvent) => {
+            if (e.key !== 'Tab') return;
+
+            const lista = obtenerEnfocables();
+            if (lista.length === 0) {
+                e.preventDefault();
+                panel?.focus();
+                return;
+            }
+
+            const primero = lista[0];
+            const ultimo = lista[lista.length - 1];
+
+            if (e.shiftKey && document.activeElement === primero) {
+                e.preventDefault();
+                ultimo.focus();
+            } else if (!e.shiftKey && document.activeElement === ultimo) {
+                e.preventDefault();
+                primero.focus();
+            }
+        };
+
+        document.addEventListener('keydown', alPresionarTab);
+
+        return () => {
+            document.removeEventListener('keydown', alPresionarTab);
+            focoPrevioRef.current?.focus?.();
+        };
+    }, [open]);
+
     if (!open) return null;
 
     return (
@@ -168,11 +219,13 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             }}
         >
             <div
+                ref={panelRef}
+                tabIndex={-1}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={tituloId}
                 aria-describedby={description ? descripcionId : undefined}
-                className="flex w-full max-w-[34rem] flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl dark:bg-slate-900 sm:max-h-[90vh] sm:rounded-2xl"
+                className="flex w-full max-w-[34rem] flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl outline-none dark:bg-slate-900 sm:max-h-[90vh] sm:rounded-2xl"
             >
                 {/* Cabecera fija */}
                 <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-700 sm:p-6 sm:pb-4">
@@ -195,7 +248,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
                     <button
                         type="button"
                         onClick={() => onOpenChange(false)}
-                        className="-mr-1 -mt-1 flex h-9 w-9 flex-none items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                        className="-mr-1 -mt-1 flex h-9 w-9 flex-none items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 max-sm:h-11 max-sm:w-11 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                         aria-label="Cerrar"
                     >
                         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
@@ -401,7 +454,7 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
     return (
         <div
-            role="tablist"
+            role="group"
             aria-label={ariaLabel}
             className={`inline-flex max-w-full gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800 ${className ?? ''}`}
         >
@@ -411,8 +464,7 @@ export function SegmentedControl<T extends string>({
                     <button
                         key={opcion.value}
                         type="button"
-                        role="tab"
-                        aria-selected={activo}
+                        aria-pressed={activo}
                         onClick={() => onChange(opcion.value)}
                         className={`min-h-9 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors ${
                             activo
@@ -579,7 +631,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     return (
                         <div
                             key={item.id}
-                            role="status"
                             className={`panel pointer-events-auto flex w-full items-start justify-between gap-3 border-l-4 p-3 sm:max-w-sm ${tono.borde}`}
                         >
                             <div className="flex min-w-0 items-start gap-2">
@@ -601,7 +652,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                             <button
                                 type="button"
                                 onClick={() => cerrar(item.id)}
-                                className="flex h-7 w-7 flex-none items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                                className="flex h-7 w-7 flex-none items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 max-sm:h-11 max-sm:w-11 dark:hover:bg-slate-700 dark:hover:text-slate-200"
                                 aria-label="Cerrar notificación"
                             >
                                 <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">

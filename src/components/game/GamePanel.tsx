@@ -22,7 +22,7 @@ export function GamePanel({
     const tieneCabecera = Boolean(title || description || actions);
 
     return (
-        <section className={`panel overflow-hidden ${className ?? ''}`}>
+        <section className={`panel ${className ?? ''}`}>
             {tieneCabecera && (
                 <header className="flex flex-col gap-2 border-b border-[var(--color-border-light)] p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
                     <div className="min-w-0">
@@ -40,7 +40,7 @@ export function GamePanel({
                     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
                 </header>
             )}
-            <div className={sinPadding ? '' : 'p-4 sm:p-5'}>{children}</div>
+            <div className={`rounded-b-xl ${sinPadding ? '' : 'p-4 sm:p-5'}`}>{children}</div>
         </section>
     );
 }

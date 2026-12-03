@@ -71,7 +71,7 @@ export function CargaPage() {
             : 0;
 
     return (
-        <div className="w-full max-w-5xl mx-auto space-y-6">
+        <div className="page-stack mx-auto w-full max-w-5xl">
             <PageHeader
                 title="Carga y OCR"
                 description="Subí fotos o PDF de hojas A4: se segmentan en 6 cartones, se leen con OCR y se guardan en el evento activo con su nivel de confianza."
@@ -188,7 +188,7 @@ export function CargaPage() {
                             </div>
                         </details>
 
-                        <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-[var(--color-bg-card)]/95 px-4 py-3 backdrop-blur dark:border-slate-700 sm:-mx-5 sm:px-5">
+                        <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-slate-200 bg-[var(--color-bg-card)]/95 px-4 py-3 backdrop-blur dark:border-slate-700 sm:-mx-5 sm:px-5">
                             <Button
                                 variant="primary"
                                 onClick={() => void ocr.procesar()}

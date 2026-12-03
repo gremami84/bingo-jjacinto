@@ -2,7 +2,7 @@
 import React from 'react';
 import { useEventos } from '../lib/hooks';
 import { useEventoActivo } from '../hooks/useEventoActivo';
-import { Badge, PageHeader, Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
+import { Skeleton, Badge, PageHeader, Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 
 type EstadoEvento = 'borrador' | 'activo' | 'finalizado';
 
@@ -93,7 +93,7 @@ export function EventsPage() {
     if (cargando) {
         return (
             <div className="p-6">
-                <h1 className="text-2xl font-bold mb-4">Mis Eventos</h1>
+                <Skeleton className="h-7 w-48" />
                 <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <SkeletonPanel />
                 <SkeletonPanel />
@@ -104,7 +104,7 @@ export function EventsPage() {
     }
 
     return (
-        <div className="w-full max-w-4xl mx-auto">
+        <div className="page-stack mx-auto w-full max-w-4xl">
             <PageHeader
                 title="Eventos"
                 description="Series, estado y activación del evento"
@@ -117,7 +117,6 @@ export function EventsPage() {
 
             {error && (
                 <ErrorState
-                    className="mb-4"
                     title="No se pudieron cargar los eventos"
                     message={error}
                     onRetry={() => void refrescar()}
@@ -183,8 +182,8 @@ export function EventsPage() {
                                                 <span className="text-slate-500 dark:text-slate-400">
                                                     Serie: <span className="font-mono text-slate-700 dark:text-slate-300">{evento.serie}</span>
                                                 </span>
-                                                <span className="text-slate-400 dark:text-slate-500">|</span>
-                                                <span className="text-slate-400 dark:text-slate-500">
+                                                <span className="text-slate-500 dark:text-slate-400">|</span>
+                                                <span className="text-slate-500 dark:text-slate-400">
                                                     Creado: {new Date(evento.creado_en).toLocaleDateString()}
                                                 </span>
                                             </div>

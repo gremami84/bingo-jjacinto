@@ -51,7 +51,7 @@ export function CartonPreview({ numero, matriz, qrCode, serie, marcados }: Carto
 
             {/* Pie con hash corto */}
             <div className="mt-2 border-t border-slate-200 pt-2 dark:border-slate-700">
-                <p className="truncate font-mono text-[0.65rem] text-slate-400 dark:text-slate-500">
+                <p className="truncate font-mono text-[0.65rem] text-slate-500 dark:text-slate-400">
                     {matriz.flat().filter((n) => n !== null).join(', ')}
                 </p>
             </div>

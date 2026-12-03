@@ -3,7 +3,7 @@ import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { useSorteo } from '../lib/useSorteo';
-import { PageHeader, Button, ClearableInput, Dialog, EmptyState, SkeletonPanel, useToast } from '../components/ui';
+import { PageHeader, Button, ClearableInput, Dialog, EmptyState, Skeleton, SkeletonPanel, useToast } from '../components/ui';
 import { Ball } from '../components/game/Ball';
 import { Flashboard } from '../components/game/Flashboard';
 
@@ -106,11 +106,18 @@ export function SorteoPage() {
         });
     }, [detenerSorteo, toast]);
 
+    // Foco inicial del overlay de proyección (hooks antes de cualquier return)
+    const proyeccionRef = React.useRef<HTMLDivElement>(null);
+
+    React.useEffect(() => {
+        if (modoProyeccion) proyeccionRef.current?.focus();
+    }, [modoProyeccion]);
+
     // ---------- Cargando ----------
     if (cargando) {
         return (
             <div className="p-6">
-                <h1 className="text-2xl font-bold mb-4">Sorteo en Vivo</h1>
+                <Skeleton className="h-7 w-48" />
                 <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <SkeletonPanel />
                 <SkeletonPanel />
@@ -125,7 +132,14 @@ export function SorteoPage() {
         const totalBingos = estado.ganadores.filter((g) => g.tipo_premio === 'bingo').length;
 
         return (
-            <div className="fixed inset-0 z-[80] overflow-y-auto bg-[#070B16] text-white">
+            <div
+                ref={proyeccionRef}
+                tabIndex={-1}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Proyección del sorteo"
+                className="fixed inset-0 z-[80] overflow-y-auto bg-[#070B16] text-white outline-none"
+            >
                 <div className="flex min-h-full flex-col items-center justify-center gap-4 p-4 sm:gap-6 sm:p-6">
                     {/* Cabecera */}
                     <div className="text-center">
@@ -265,7 +279,7 @@ export function SorteoPage() {
                     }
                 />
             ) : (
-                <div className="space-y-6">
+                <div className="page-stack">
                     {/* Evento activo */}
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                         {eventoActivo.nombre_evento} · Serie {eventoActivo.serie}

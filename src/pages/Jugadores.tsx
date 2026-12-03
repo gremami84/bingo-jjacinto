@@ -4,7 +4,7 @@ import React from 'react';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
 import { PencilIcon, TrashIcon, UnlinkIcon } from '../components/icons';
-import { Badge, PageHeader, Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
+import { Skeleton, Badge, PageHeader, Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 import { GamePanel } from '../components/game/GamePanel';
 import type { Jugador } from '../types';
 
@@ -263,7 +263,7 @@ export function JugadoresPage() {
     if (cargando) {
         return (
             <div className="p-6">
-                <h1 className="text-2xl font-bold mb-4">Directorio de Jugadores</h1>
+                <Skeleton className="h-7 w-48" />
                 <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <SkeletonPanel />
                 <SkeletonPanel />
@@ -285,7 +285,7 @@ export function JugadoresPage() {
     const numeroElegido = cartonElegido ? numeroPorCartonId.get(cartonElegido) : undefined;
 
     return (
-        <div className="w-full max-w-4xl mx-auto">
+        <div className="page-stack mx-auto w-full max-w-4xl">
             <PageHeader
                 title="Jugadores"
                 description="Directorio del evento activo y cartones asignados"
@@ -375,7 +375,7 @@ export function JugadoresPage() {
                                                             Cartón #{numero ?? '?'}
                                                         </Badge>
                                                     ) : (
-                                                        <span className="text-xs text-slate-400 dark:text-slate-500">
+                                                        <span className="text-xs text-slate-500 dark:text-slate-400">
                                                             Sin cartón asignado
                                                         </span>
                                                     )}
@@ -398,6 +398,7 @@ export function JugadoresPage() {
                                                         onClick={() => setQuitarA(jugador)}
                                                         aria-label={`Quitar cartón a ${jugador.nombre}`}
                                                         title="Quitar cartón"
+                                                        className="max-sm:min-h-11 max-sm:min-w-11"
                                                     >
                                                         <UnlinkIcon className="h-4 w-4" />
                                                     </Button>
@@ -409,6 +410,7 @@ export function JugadoresPage() {
                                                     onClick={() => setJugadorEditando(jugador)}
                                                     aria-label={`Editar ${jugador.nombre}`}
                                                     title="Editar"
+                                                    className="max-sm:min-h-11 max-sm:min-w-11"
                                                 >
                                                     <PencilIcon className="h-4 w-4" />
                                                 </Button>
@@ -419,7 +421,7 @@ export function JugadoresPage() {
                                                     onClick={() => setJugadorEliminar(jugador)}
                                                     aria-label={`Eliminar ${jugador.nombre}`}
                                                     title="Eliminar"
-                                                    className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                                                    className="text-red-600 hover:bg-red-50 max-sm:min-h-11 max-sm:min-w-11 dark:text-red-400 dark:hover:bg-red-900/20"
                                                 >
                                                     <TrashIcon className="h-4 w-4" />
                                                 </Button>

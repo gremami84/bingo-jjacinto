@@ -688,8 +688,17 @@ export function AppLayout({ children }: AppLayoutProps) {
         />
       )}
 
+      {/* Salto de contenido para teclado y lectores de pantalla */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        Saltar al contenido
+      </a>
+
       {/* Main Content */}
       <main
+        id="main"
         className={`min-h-screen pt-16 transition-[margin] duration-300
           ${colapsado ? 'lg:ml-[72px]' : 'lg:ml-[280px]'}`}
       >

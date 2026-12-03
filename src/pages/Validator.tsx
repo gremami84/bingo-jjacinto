@@ -4,7 +4,7 @@ import React from 'react';
 import { useCartones } from '../lib/hooks';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
-import { Badge, PageHeader, Button, ClearableInput, Dialog, EmptyState, SegmentedControl, SkeletonPanel, useToast } from '../components/ui';
+import { Skeleton, Badge, PageHeader, Button, ClearableInput, Dialog, EmptyState, SegmentedControl, SkeletonPanel, useToast } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import { ScannerQR } from '../components/ScannerQR';
 import { GamePanel } from '../components/game/GamePanel';
@@ -246,7 +246,7 @@ export function ValidatorPage() {
     if (cargando) {
         return (
             <div className="p-6">
-                <h1 className="text-2xl font-bold mb-4">Validador de Cartones</h1>
+                <Skeleton className="h-7 w-48" />
                 <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <SkeletonPanel />
                 <SkeletonPanel />
@@ -282,7 +282,7 @@ export function ValidatorPage() {
                     }
                 />
             ) : (
-                <div className="space-y-6">
+                <div className="page-stack">
                     {/* Bolillas reales del sorteo */}
                     <GamePanel
                         title={`Sorteo en curso (${bolillas.length}/90)`}

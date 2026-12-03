@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import React from 'react';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
-import { Badge, PageHeader, Button, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
+import { Skeleton, Badge, PageHeader, Button, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import { GamePanel } from '../components/game/GamePanel';
 import { StatTile } from '../components/game/StatTile';
@@ -227,7 +227,7 @@ export function SorteosPage() {
     if (cargando) {
         return (
             <div className="p-6">
-                <h1 className="text-2xl font-bold mb-4">Historial de Sorteos</h1>
+                <Skeleton className="h-7 w-48" />
                 <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <SkeletonPanel />
                 <SkeletonPanel />
@@ -270,7 +270,7 @@ export function SorteosPage() {
                     }
                 />
             ) : (
-                <div className="space-y-6">
+                <div className="page-stack">
                     {error && (
                         <ErrorState
                             title="No se pudo cargar el historial"
