@@ -5,6 +5,7 @@ import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
 import { Button, ClearableInput, Dialog } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
+import { ScannerQR } from '../components/ScannerQR';
 import { parseMatrizCarton } from '../lib/cartones';
 import { tieneLinea, tieneBingo, obtenerFaltantes, evaluarCartonesContraSorteo } from '../lib/math/validator';
 import type { Carton, EstadoCarton, MatrizCarton, NumeroBingo, TipoPremio } from '../types';
@@ -53,6 +54,7 @@ export function ValidatorPage() {
     const [resultado, setResultado] = React.useState<ResultadoValidacion | null>(null);
 
     const [mensaje, setMensaje] = React.useState<string | null>(null);
+    const [escanerAbierto, setEscanerAbierto] = React.useState(false);
     const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
     const [mostrarGanadorModal, setMostrarGanadorModal] = React.useState(false);
@@ -90,66 +92,86 @@ export function ValidatorPage() {
     }, [eventoActivo?.id, cargarPorEvento, cargarBolillas]);
 
     // --- Búsqueda y evaluación ---
-    const buscarCarton = React.useCallback(() => {
-        setMensaje(null);
-        setErrorMsg(null);
+    const buscarPorTexto = React.useCallback(
+        (tipo: 'numero' | 'qr', texto: string) => {
+            setMensaje(null);
+            setErrorMsg(null);
 
-        if (!eventoActivo) return;
-        if (!valorBusqueda.trim()) {
-            setMensaje('Ingresá un número de cartón o el contenido del QR.');
-            return;
-        }
-
-        let carton: Carton | undefined;
-
-        if (busquedaTipo === 'numero') {
-            const numero = Number.parseInt(valorBusqueda, 10);
-            carton = cartones.find((c) => c.numero_carton === numero);
-        } else {
-            const payload = parseQRPayload(valorBusqueda);
-            if (!payload) {
-                setMensaje('El contenido del QR no es válido.');
+            if (!eventoActivo) return;
+            if (!texto.trim()) {
+                setMensaje('Ingresá un número de cartón o el contenido del QR.');
                 return;
             }
-            carton = cartones.find(
-                (c) =>
-                    c.numero_carton === payload.numero &&
-                    (payload.hash === undefined || c.matriz_hash === payload.hash)
-            );
-        }
 
-        if (!carton) {
-            setResultado(null);
-            setMensaje('No se encontró ese cartón en el evento activo.');
-            return;
-        }
+            let carton: Carton | undefined;
 
-        const matriz = parseMatrizCarton(carton.matriz);
-        if (!matriz) {
-            setResultado(null);
-            setErrorMsg('La matriz guardada de ese cartón es inválida.');
-            return;
-        }
+            if (tipo === 'numero') {
+                const numero = Number.parseInt(texto, 10);
+                carton = cartones.find((c) => c.numero_carton === numero);
+            } else {
+                const payload = parseQRPayload(texto);
+                if (!payload) {
+                    setMensaje('El contenido del QR no es válido.');
+                    return;
+                }
+                carton = cartones.find(
+                    (c) =>
+                        c.numero_carton === payload.numero &&
+                        (payload.hash === undefined || c.matriz_hash === payload.hash)
+                );
+            }
 
-        const faltantes = obtenerFaltantes(matriz, bolillas);
-        const linea = tieneLinea(matriz, bolillas);
-        const bingo = tieneBingo(matriz, bolillas);
-        const aciertos = matriz
-            .flat()
-            .filter((n): n is NumeroBingo => n !== null && bolillas.includes(n)).length;
+            if (!carton) {
+                setResultado(null);
+                setMensaje('No se encontró ese cartón en el evento activo.');
+                return;
+            }
 
-        setResultado({
-            carton,
-            matriz,
-            estado: {
-                numero_carton: carton.numero_carton,
-                aciertos,
-                faltantes_bingo: faltantes.bingo,
-                linea,
-                bingo,
-            },
-        });
-    }, [eventoActivo, valorBusqueda, busquedaTipo, cartones, bolillas]);
+            const matriz = parseMatrizCarton(carton.matriz);
+            if (!matriz) {
+                setResultado(null);
+                setErrorMsg('La matriz guardada de ese cartón es inválida.');
+                return;
+            }
+
+            const faltantes = obtenerFaltantes(matriz, bolillas);
+            const linea = tieneLinea(matriz, bolillas);
+            const bingo = tieneBingo(matriz, bolillas);
+            const aciertos = matriz
+                .flat()
+                .filter((n): n is NumeroBingo => n !== null && bolillas.includes(n)).length;
+
+            setResultado({
+                carton,
+                matriz,
+                estado: {
+                    numero_carton: carton.numero_carton,
+                    aciertos,
+                    faltantes_bingo: faltantes.bingo,
+                    linea,
+                    bingo,
+                },
+            });
+        },
+        [eventoActivo, cartones, bolillas]
+    );
+
+    const buscarCarton = React.useCallback(() => {
+        buscarPorTexto(busquedaTipo, valorBusqueda);
+    }, [buscarPorTexto, busquedaTipo, valorBusqueda]);
+
+    /** Al leer un QR real: cierra el escáner y busca directo. */
+    const alDetectarQR = React.useCallback(
+        (texto: string) => {
+            setEscanerAbierto(false);
+            setBusquedaTipo('qr');
+            setValorBusqueda(texto);
+            buscarPorTexto('qr', texto);
+        },
+        [buscarPorTexto]
+    );
+
+    const cerrarEscaner = React.useCallback(() => setEscanerAbierto(false), []);
 
     // --- Persistir ganador ---
     const registrarGanador = async () => {
@@ -324,6 +346,13 @@ export function ValidatorPage() {
                             <Button variant="primary" onClick={buscarCarton}>
                                 Buscar
                             </Button>
+                            <Button
+                                variant="secondary"
+                                onClick={() => setEscanerAbierto(true)}
+                                disabled={!eventoActivo}
+                            >
+                                Escanear QR
+                            </Button>
                         </div>
 
                         {mensaje && (
@@ -447,6 +476,13 @@ export function ValidatorPage() {
                     </Button>
                 </div>
             </Dialog>
+
+            {/* Escáner QR real (cámara) */}
+            <ScannerQR
+                abierto={escanerAbierto}
+                onCerrar={cerrarEscaner}
+                onDetectado={alDetectarQR}
+            />
         </div>
     );
 }

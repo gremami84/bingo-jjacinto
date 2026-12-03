@@ -6,6 +6,7 @@ import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { EventsPage } from './pages/Events';
 import { GeneratorPage } from './pages/Generator';
+import { CargaPage } from './pages/Carga';
 import { ValidatorPage } from './pages/Validator';
 import { SorteosPage } from './pages/Sorteos';
 import SorteoPage from './pages/Sorteo';
@@ -71,6 +72,7 @@ export default function App() {
                             <Route path="/" element={<Navigate to="/dashboard" replace />} />
                             <Route path="/eventos" element={<EventsPage />} />
                             <Route path="/generador" element={<GeneratorPage />} />
+                            <Route path="/carga" element={<CargaPage />} />
                             <Route path="/sorteo" element={<SorteoPage />} />
                             <Route path="/historial" element={<SorteosPage />} />
                             <Route path="/validador" element={<ValidatorPage />} />

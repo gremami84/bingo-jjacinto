@@ -14,6 +14,7 @@ import {
   ValidatorIcon,
   PlayersIcon,
   HistoryIcon,
+  UploadIcon,
 } from './icons';
 
 interface NavItem {
@@ -27,6 +28,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/dashboard', label: 'Dashboard', icon: <DashboardIcon /> },
   { path: '/eventos', label: 'Eventos', icon: <EventIcon /> },
   { path: '/generador', label: 'Generador', icon: <GeneratorIcon /> },
+  { path: '/carga', label: 'Carga OCR', icon: <UploadIcon /> },
   { path: '/sorteo', label: 'Sorteo', icon: <SorteoIcon /> },
   { path: '/historial', label: 'Historial', icon: <HistoryIcon /> },
   { path: '/validador', label: 'Validador', icon: <ValidatorIcon /> },

@@ -5,8 +5,7 @@
 export type {
     NumeroBingo,
     CeldaBingo,
-    MatrizCarton,
-    RangoColumna,
+    MatrizCarton,    RangoColumna,
     Ganador,
     ResultadoSorteo,
     EstadoCarton,
@@ -34,3 +33,13 @@ export type {
     CartonParaEvaluar,
     CartonGenerado,
 } from './base';
+
+// Tipos del flujo de Carga + OCR
+export type {
+    CeldaRevision,
+    CartonRevision,
+    FaseOCR,
+    ProgresoOCR,
+    ResultadoGuardado,
+    NivelConfianzaOCR,
+} from './ocr';
