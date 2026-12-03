@@ -3,7 +3,7 @@ import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { useSorteo } from '../lib/useSorteo';
-import { Button, ClearableInput, Dialog, EmptyState, SkeletonPanel, useToast } from '../components/ui';
+import { PageHeader, Button, ClearableInput, Dialog, EmptyState, SkeletonPanel, useToast } from '../components/ui';
 import { Ball } from '../components/game/Ball';
 import { Flashboard } from '../components/game/Flashboard';
 
@@ -244,9 +244,15 @@ export function SorteoPage() {
     // ---------- Vista normal ----------
     return (
         <div className="w-full max-w-4xl mx-auto">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-6">
-                Sorteo en Vivo
-            </h1>
+            <PageHeader
+                title="Sorteo en vivo"
+                description="Bolillero, extracción y cruce automático de premios"
+                actions={
+                    <Button variant="gold" onClick={() => cambiarProyeccion(true)}>
+                        Modo Proyección TV
+                    </Button>
+                }
+            />
 
             {!eventoActivo ? (
                 <EmptyState
@@ -260,15 +266,10 @@ export function SorteoPage() {
                 />
             ) : (
                 <div className="space-y-6">
-                    {/* Encabezado */}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                            {eventoActivo.nombre_evento} · Serie: {eventoActivo.serie}
-                        </h3>
-                        <Button variant="gold" onClick={() => cambiarProyeccion(true)}>
-                            Modo Proyección TV
-                        </Button>
-                    </div>
+                    {/* Evento activo */}
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                        {eventoActivo.nombre_evento} · Serie {eventoActivo.serie}
+                    </p>
 
                     {/* Estado */}
                     <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">

@@ -376,6 +376,118 @@ export function Badge({
 }
 
 // ============================================================
+// SegmentedControl
+// ============================================================
+
+interface SegmentedOption<T extends string> {
+    value: T;
+    label: string;
+}
+
+interface SegmentedControlProps<T extends string> {
+    opciones: ReadonlyArray<SegmentedOption<T>>;
+    valor: T;
+    onChange: (valor: T) => void;
+    ariaLabel: string;
+    className?: string;
+}
+
+export function SegmentedControl<T extends string>({
+    opciones,
+    valor,
+    onChange,
+    ariaLabel,
+    className,
+}: SegmentedControlProps<T>) {
+    return (
+        <div
+            role="tablist"
+            aria-label={ariaLabel}
+            className={`inline-flex max-w-full gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800 ${className ?? ''}`}
+        >
+            {opciones.map((opcion) => {
+                const activo = opcion.value === valor;
+                return (
+                    <button
+                        key={opcion.value}
+                        type="button"
+                        role="tab"
+                        aria-selected={activo}
+                        onClick={() => onChange(opcion.value)}
+                        className={`min-h-9 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors ${
+                            activo
+                                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                        }`}
+                    >
+                        {opcion.label}
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+// ============================================================
+// Stepper
+// ============================================================
+
+export function Stepper({
+    pasos,
+    actual,
+    className,
+}: {
+    pasos: readonly string[];
+    actual: number;
+    className?: string;
+}) {
+    return (
+        <ol
+            className={`flex items-center gap-2 overflow-x-auto pb-1 ${className ?? ''}`}
+            aria-label="Progreso del proceso"
+        >
+            {pasos.map((etiqueta, indice) => {
+                const numero = indice + 1;
+                const activo = numero === actual;
+                const hecho = numero < actual;
+
+                return (
+                    <li key={etiqueta} className="flex flex-none items-center gap-2">
+                        <span
+                            aria-current={activo ? 'step' : undefined}
+                            className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-xs font-bold ${
+                                activo
+                                    ? 'bg-primary text-white'
+                                    : hecho
+                                      ? 'bg-green-500/15 text-green-600 dark:text-green-400'
+                                      : 'bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                            }`}
+                        >
+                            {numero}
+                        </span>
+                        <span
+                            className={`whitespace-nowrap text-xs font-medium ${
+                                activo
+                                    ? 'text-slate-900 dark:text-white'
+                                    : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                        >
+                            {etiqueta}
+                        </span>
+                        {indice < pasos.length - 1 && (
+                            <span
+                                aria-hidden="true"
+                                className="h-px w-5 bg-slate-300 dark:bg-slate-700 sm:w-8"
+                            />
+                        )}
+                    </li>
+                );
+            })}
+        </ol>
+    );
+}
+
+// ============================================================
 // Toasts (global, aria-live)
 // ============================================================
 

@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import React from 'react';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
-import { Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
+import { PencilIcon, TrashIcon, UnlinkIcon } from '../components/icons';
+import { Badge, PageHeader, Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 import { GamePanel } from '../components/game/GamePanel';
 import type { Jugador } from '../types';
 
@@ -285,9 +286,10 @@ export function JugadoresPage() {
 
     return (
         <div className="w-full max-w-4xl mx-auto">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-6">
-                Directorio de Jugadores
-            </h1>
+            <PageHeader
+                title="Jugadores"
+                description="Directorio del evento activo y cartones asignados"
+            />
 
             {!eventoActivo ? (
                 <EmptyState
@@ -369,9 +371,9 @@ export function JugadoresPage() {
                                                 )}
                                                 <p className="text-sm mt-1">
                                                     {jugador.carton_id ? (
-                                                        <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                                        <Badge tone="primary">
                                                             Cartón #{numero ?? '?'}
-                                                        </span>
+                                                        </Badge>
                                                     ) : (
                                                         <span className="text-xs text-slate-400 dark:text-slate-500">
                                                             Sin cartón asignado
@@ -380,36 +382,46 @@ export function JugadoresPage() {
                                                 </p>
                                             </div>
 
-                                            <div className="flex flex-wrap gap-2">
+                                            <div className="flex flex-wrap items-center gap-1.5">
                                                 <Button
                                                     variant="secondary"
                                                     size="sm"
                                                     onClick={() => abrirAsignacion(jugador)}
                                                 >
-                                                    {jugador.carton_id ? 'Cambiar cartón' : 'Asignar cartón'}
+                                                    {jugador.carton_id ? 'Cambiar' : 'Asignar'}
                                                 </Button>
+
                                                 {jugador.carton_id && (
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
                                                         onClick={() => setQuitarA(jugador)}
+                                                        aria-label={`Quitar cartón a ${jugador.nombre}`}
+                                                        title="Quitar cartón"
                                                     >
-                                                        Quitar cartón
+                                                        <UnlinkIcon className="h-4 w-4" />
                                                     </Button>
                                                 )}
+
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={() => setJugadorEditando(jugador)}
+                                                    aria-label={`Editar ${jugador.nombre}`}
+                                                    title="Editar"
                                                 >
-                                                    Editar
+                                                    <PencilIcon className="h-4 w-4" />
                                                 </Button>
+
                                                 <Button
-                                                    variant="destructive"
+                                                    variant="ghost"
                                                     size="sm"
                                                     onClick={() => setJugadorEliminar(jugador)}
+                                                    aria-label={`Eliminar ${jugador.nombre}`}
+                                                    title="Eliminar"
+                                                    className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
                                                 >
-                                                    Eliminar
+                                                    <TrashIcon className="h-4 w-4" />
                                                 </Button>
                                             </div>
                                         </div>

@@ -5,7 +5,7 @@ import { useCartones, type ResultadoGeneracion } from '../lib/hooks';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { generarPDFBingo } from '../lib/pdf';
 import { parseMatrizCarton } from '../lib/cartones';
-import { Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
+import { PageHeader, Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import { GamePanel } from '../components/game/GamePanel';
 import { StatTile } from '../components/game/StatTile';
@@ -177,9 +177,10 @@ export function GeneratorPage() {
 
     return (
         <div className="w-full max-w-4xl mx-auto">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-6">
-                Generador de Cartones
-            </h1>
+            <PageHeader
+                title="Generador de cartones"
+                description="Series, numeración y exportación en PDF A4"
+            />
 
             {!eventoActivo ? (
                 <EmptyState

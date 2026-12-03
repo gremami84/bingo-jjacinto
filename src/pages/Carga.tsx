@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 /** Página de Carga + OCR de cartones (4 niveles). */
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { useOCR } from '../hooks/useOCR';
-import { Button, ClearableInput, EmptyState, useToast } from '../components/ui';
+import { PageHeader, Button, ClearableInput, EmptyState, Stepper, useToast } from '../components/ui';
 import { GrillaEditable } from '../components/ocr/GrillaEditable';
 import { SemaforoConfianza } from '../components/ocr/SemaforoConfianza';
 import { GamePanel } from '../components/game/GamePanel';
@@ -72,15 +72,21 @@ export function CargaPage() {
 
     return (
         <div className="w-full max-w-5xl mx-auto space-y-6">
-            <div>
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                    Carga y OCR de cartones
-                </h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    Subí fotos o PDF de hojas A4. Se segmentan en 6 cartones, se leen con OCR y se
-                    guardan en el evento activo con su nivel de confianza.
-                </p>
-            </div>
+            <PageHeader
+                title="Carga y OCR"
+                description="Subí fotos o PDF de hojas A4: se segmentan en 6 cartones, se leen con OCR y se guardan en el evento activo con su nivel de confianza."
+            />
+
+            <Stepper
+                pasos={['Cargar hojas', 'Revisar', 'Guardar']}
+                actual={
+                    ocr.fase === 'revision'
+                        ? 2
+                        : ocr.fase === 'guardando' || ocr.fase === 'listo'
+                          ? 3
+                          : 1
+                }
+            />
 
             {!eventoActivo ? (
                 <EmptyState
@@ -136,49 +142,53 @@ export function CargaPage() {
                             </ul>
                         )}
 
-                        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-                            <ControlRango
-                                etiqueta="Margen lateral"
-                                valor={ocr.opciones.margenX ?? 0.06}
-                                maximo={0.3}
-                                onCambio={(valor) => ocr.setOpcion('margenX', valor)}
-                                deshabilitado={ocr.procesando}
-                            />
-                            <ControlRango
-                                etiqueta="Margen vertical"
-                                valor={ocr.opciones.margenY ?? 0.05}
-                                maximo={0.3}
-                                onCambio={(valor) => ocr.setOpcion('margenY', valor)}
-                                deshabilitado={ocr.procesando}
-                            />
-                            <ControlRango
-                                etiqueta="Separación horizontal"
-                                valor={ocr.opciones.separacionX ?? 0.06}
-                                maximo={0.3}
-                                onCambio={(valor) => ocr.setOpcion('separacionX', valor)}
-                                deshabilitado={ocr.procesando}
-                            />
-                            <ControlRango
-                                etiqueta="Separación vertical"
-                                valor={ocr.opciones.separacionY ?? 0.06}
-                                maximo={0.3}
-                                onCambio={(valor) => ocr.setOpcion('separacionY', valor)}
-                                deshabilitado={ocr.procesando}
-                            />
-                        </div>
+                        <details className="mt-4 rounded-lg border border-slate-200 dark:border-slate-700">
+                            <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+                                Ajustes de segmentación
+                            </summary>
+                            <div className="grid grid-cols-2 gap-3 px-3 pb-3 md:grid-cols-4">
+                                <ControlRango
+                                    etiqueta="Margen lateral"
+                                    valor={ocr.opciones.margenX ?? 0.06}
+                                    maximo={0.3}
+                                    onCambio={(valor) => ocr.setOpcion('margenX', valor)}
+                                    deshabilitado={ocr.procesando}
+                                />
+                                <ControlRango
+                                    etiqueta="Margen vertical"
+                                    valor={ocr.opciones.margenY ?? 0.05}
+                                    maximo={0.3}
+                                    onCambio={(valor) => ocr.setOpcion('margenY', valor)}
+                                    deshabilitado={ocr.procesando}
+                                />
+                                <ControlRango
+                                    etiqueta="Separación horizontal"
+                                    valor={ocr.opciones.separacionX ?? 0.06}
+                                    maximo={0.3}
+                                    onCambio={(valor) => ocr.setOpcion('separacionX', valor)}
+                                    deshabilitado={ocr.procesando}
+                                />
+                                <ControlRango
+                                    etiqueta="Separación vertical"
+                                    valor={ocr.opciones.separacionY ?? 0.06}
+                                    maximo={0.3}
+                                    onCambio={(valor) => ocr.setOpcion('separacionY', valor)}
+                                    deshabilitado={ocr.procesando}
+                                />
+                                <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 md:col-span-4">
+                                    <input
+                                        type="checkbox"
+                                        checked={ocr.binarizarActivo}
+                                        onChange={ocr.alternarBinarizar}
+                                        disabled={ocr.procesando}
+                                        className="h-4 w-4 accent-primary"
+                                    />
+                                    Mejorar contraste (binarizado automático)
+                                </label>
+                            </div>
+                        </details>
 
-                        <label className="mt-3 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                            <input
-                                type="checkbox"
-                                checked={ocr.binarizarActivo}
-                                onChange={ocr.alternarBinarizar}
-                                disabled={ocr.procesando}
-                                className="h-4 w-4 accent-primary"
-                            />
-                            Mejorar contraste (binarizado automático)
-                        </label>
-
-                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-[var(--color-bg-card)]/95 px-4 py-3 backdrop-blur dark:border-slate-700 sm:-mx-5 sm:px-5">
                             <Button
                                 variant="primary"
                                 onClick={() => void ocr.procesar()}

@@ -97,3 +97,36 @@ export function CameraIcon({ className = 'w-5 h-5' }: IconProps) {
         </svg>
     );
 }
+
+export function PencilIcon({ className = 'w-4 h-4' }: IconProps) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+        </svg>
+    );
+}
+
+export function TrashIcon({ className = 'w-4 h-4' }: IconProps) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6M14 11v6" />
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+        </svg>
+    );
+}
+
+export function UnlinkIcon({ className = 'w-4 h-4' }: IconProps) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M18.84 12.25l1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M5.17 11.75l-1.72 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            <line x1="8" y1="2" x2="8" y2="5" />
+            <line x1="2" y1="8" x2="5" y2="8" />
+            <line x1="16" y1="19" x2="16" y2="22" />
+            <line x1="19" y1="16" x2="22" y2="16" />
+        </svg>
+    );
+}

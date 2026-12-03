@@ -59,9 +59,7 @@ export function StatTile({ label, value, icon, tono = 'neutral', href, className
             className={`panel panel-hover flex h-full items-start justify-between gap-3 border-l-4 p-4 ${estilo.borde} ${className ?? ''}`}
         >
             <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">
-                    {label}
-                </p>
+                <p className="label-micro truncate">{label}</p>
                 <p className={`num-bingo mt-1 text-2xl leading-none sm:text-3xl ${estilo.valor}`}>
                     {typeof value === 'number' ? value.toLocaleString() : value}
                 </p>

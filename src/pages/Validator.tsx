@@ -4,7 +4,7 @@ import React from 'react';
 import { useCartones } from '../lib/hooks';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
-import { Button, ClearableInput, Dialog, EmptyState, SkeletonPanel, useToast } from '../components/ui';
+import { Badge, PageHeader, Button, ClearableInput, Dialog, EmptyState, SegmentedControl, SkeletonPanel, useToast } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import { ScannerQR } from '../components/ScannerQR';
 import { GamePanel } from '../components/game/GamePanel';
@@ -266,9 +266,10 @@ export function ValidatorPage() {
 
     return (
         <div className="w-full max-w-4xl mx-auto">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-6">
-                Validador de Cartones
-            </h1>
+            <PageHeader
+                title="Validador"
+                description="Verificá cartones por número o QR y cantá premios"
+            />
 
             {!eventoActivo ? (
                 <EmptyState
@@ -321,29 +322,16 @@ export function ValidatorPage() {
 
                     {/* Buscador */}
                     <GamePanel title="Buscar cartón" description="Por número o por contenido del QR">
-                        <div className="mb-4 flex flex-wrap gap-2">
-                            <button
-                                onClick={() => setBusquedaTipo('numero')}
-                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                    busquedaTipo === 'numero'
-                                        ? 'bg-primary text-white'
-                                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-                                }`}
-                                aria-pressed={busquedaTipo === 'numero'}
-                            >
-                                Por número
-                            </button>
-                            <button
-                                onClick={() => setBusquedaTipo('qr')}
-                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                    busquedaTipo === 'qr'
-                                        ? 'bg-primary text-white'
-                                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-                                }`}
-                                aria-pressed={busquedaTipo === 'qr'}
-                            >
-                                Por QR
-                            </button>
+                        <div className="mb-4">
+                            <SegmentedControl
+                                ariaLabel="Tipo de búsqueda"
+                                valor={busquedaTipo}
+                                onChange={(tipo) => setBusquedaTipo(tipo)}
+                                opciones={[
+                                    { value: 'numero', label: 'Por número' },
+                                    { value: 'qr', label: 'Por QR' },
+                                ]}
+                            />
                         </div>
 
                         <div className="flex flex-col gap-2 sm:flex-row">
@@ -390,6 +378,16 @@ export function ValidatorPage() {
                     {/* Resultado */}
                     {resultado && (
                         <GamePanel title="Resultado de la validación">
+                            {premiosDisponibles.length > 0 && (
+                                <div className="mb-3 flex flex-wrap items-center gap-2">
+                                    {resultado.estado.linea !== null && (
+                                        <Badge tone="success">
+                                            LÍNEA · fila {resultado.estado.linea + 1}
+                                        </Badge>
+                                    )}
+                                    {resultado.estado.bingo && <Badge tone="gold">BINGO</Badge>}
+                                </div>
+                            )}
                             <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
                                 <div className="rounded-lg bg-slate-50 dark:bg-slate-900 p-4">
                                     <CartonPreview

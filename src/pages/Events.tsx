@@ -2,7 +2,7 @@
 import React from 'react';
 import { useEventos } from '../lib/hooks';
 import { useEventoActivo } from '../hooks/useEventoActivo';
-import { Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
+import { Badge, PageHeader, Button, ClearableInput, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 
 type EstadoEvento = 'borrador' | 'activo' | 'finalizado';
 
@@ -105,12 +105,15 @@ export function EventsPage() {
 
     return (
         <div className="w-full max-w-4xl mx-auto">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Mis Eventos</h1>
-                <Button variant="primary" onClick={() => setMostrarFormulario(true)}>
-                    Nuevo Evento
-                </Button>
-            </div>
+            <PageHeader
+                title="Eventos"
+                description="Series, estado y activación del evento"
+                actions={
+                    <Button variant="primary" onClick={() => setMostrarFormulario(true)}>
+                        Nuevo evento
+                    </Button>
+                }
+            />
 
             {error && (
                 <ErrorState
@@ -187,13 +190,17 @@ export function EventsPage() {
                                             </div>
                                         </div>
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                                                evento.estado === 'activo' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
-                                                evento.estado === 'finalizado' ? 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300' :
-                                                'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
-                                            }`}>
+                                            <Badge
+                                                tone={
+                                                    evento.estado === 'activo'
+                                                        ? 'success'
+                                                        : evento.estado === 'finalizado'
+                                                          ? 'neutral'
+                                                          : 'primary'
+                                                }
+                                            >
                                                 {evento.estado}
-                                            </span>
+                                            </Badge>
                                             
                                             {/* Selector de estado */}
                                             <select

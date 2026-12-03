@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import React from 'react';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
-import { Button, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
+import { Badge, PageHeader, Button, Dialog, EmptyState, ErrorState, SkeletonPanel, useToast } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import { GamePanel } from '../components/game/GamePanel';
 import { StatTile } from '../components/game/StatTile';
@@ -244,9 +244,20 @@ export function SorteosPage() {
 
     return (
         <div className="w-full max-w-4xl mx-auto">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-6">
-                Historial de Sorteos
-            </h1>
+            <PageHeader
+                title="Historial"
+                description="Sorteos, ganadores y exportación del evento activo"
+                actions={
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void cargar(true)}
+                        disabled={refrescando}
+                    >
+                        {refrescando ? 'Actualizando…' : 'Refrescar'}
+                    </Button>
+                }
+            />
 
             {!eventoActivo ? (
                 <EmptyState
@@ -274,14 +285,6 @@ export function SorteosPage() {
                         description="Resumen del sorteo del evento activo"
                         actions={
                             <>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => void cargar(true)}
-                                    disabled={refrescando}
-                                >
-                                    {refrescando ? 'Actualizando…' : 'Refrescar'}
-                                </Button>
                                 <Button
                                     variant="secondary"
                                     size="sm"
@@ -316,61 +319,100 @@ export function SorteosPage() {
                                 Todavía no hay líneas ni bingos registrados.
                             </p>
                         ) : (
-                            <div className="-mx-1 overflow-x-auto px-1">
-                                <table className="w-full min-w-[30rem] text-sm">
-                                    <thead>
-                                        <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                                            <th className="py-2 pr-3 font-medium">Premio</th>
-                                            <th className="py-2 pr-3 font-medium">Cartón</th>
-                                            <th className="py-2 pr-3 font-medium">Orden</th>
-                                            <th className="hidden py-2 pr-3 font-medium sm:table-cell">
-                                                Fecha
-                                            </th>
-                                            <th className="py-2 text-right font-medium">Detalle</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {ganadores.map((g) => (
-                                            <tr
-                                                key={g.id}
-                                                className="border-b border-slate-100 dark:border-slate-700/60"
-                                            >
-                                                <td className="py-2 pr-3">
-                                                    <span
-                                                        className={`px-2 py-0.5 text-xs font-bold rounded-full ${
-                                                            g.tipo_premio === 'bingo'
-                                                                ? 'bg-gold text-black'
-                                                                : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                                                        }`}
-                                                    >
-                                                        {g.tipo_premio.toUpperCase()}
-                                                    </span>
-                                                </td>
-                                                <td className="py-2 pr-3 text-slate-700 dark:text-slate-200">
-                                                    {g.numero_carton !== null
-                                                        ? `#${g.numero_carton}`
-                                                        : '(sin número)'}
-                                                </td>
-                                                <td className="py-2 pr-3 tabular-nums text-slate-700 dark:text-slate-200">
-                                                    {g.orden_bolilla}
-                                                </td>
-                                                <td className="hidden py-2 pr-3 text-slate-500 dark:text-slate-400 sm:table-cell">
-                                                    {fecha(g.timestamp)}
-                                                </td>
-                                                <td className="py-2 text-right">
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => setDetalle(g)}
-                                                    >
-                                                        Ver cartón
-                                                    </Button>
-                                                </td>
+                            <>
+                                {/* Escritorio: tabla */}
+                                <div className="hidden overflow-x-auto md:block">
+                                    <table className="w-full min-w-[32rem] text-sm">
+                                        <thead>
+                                            <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                                                <th className="py-2 pr-3 font-medium">Premio</th>
+                                                <th className="py-2 pr-3 font-medium">Cartón</th>
+                                                <th className="py-2 pr-3 font-medium">Orden</th>
+                                                <th className="py-2 pr-3 font-medium">Fecha</th>
+                                                <th className="py-2 text-right font-medium">Detalle</th>
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                        </thead>
+                                        <tbody>
+                                            {ganadores.map((g) => (
+                                                <tr
+                                                    key={g.id}
+                                                    className="border-b border-slate-100 dark:border-slate-700/60"
+                                                >
+                                                    <td className="py-2 pr-3">
+                                                        <Badge
+                                                            tone={
+                                                                g.tipo_premio === 'bingo'
+                                                                    ? 'gold'
+                                                                    : 'success'
+                                                            }
+                                                        >
+                                                            {g.tipo_premio.toUpperCase()}
+                                                        </Badge>
+                                                    </td>
+                                                    <td className="py-2 pr-3 text-slate-700 dark:text-slate-200">
+                                                        {g.numero_carton !== null
+                                                            ? `#${g.numero_carton}`
+                                                            : '(sin número)'}
+                                                    </td>
+                                                    <td className="py-2 pr-3 tabular-nums text-slate-700 dark:text-slate-200">
+                                                        {g.orden_bolilla}
+                                                    </td>
+                                                    <td className="py-2 pr-3 text-slate-500 dark:text-slate-400">
+                                                        {fecha(g.timestamp)}
+                                                    </td>
+                                                    <td className="py-2 text-right">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            onClick={() => setDetalle(g)}
+                                                        >
+                                                            Ver cartón
+                                                        </Button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {/* Móvil: tarjetas */}
+                                <ul className="space-y-2 md:hidden">
+                                    {ganadores.map((g) => (
+                                        <li
+                                            key={g.id}
+                                            className="rounded-lg border border-slate-200 p-3 dark:border-slate-700"
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <Badge
+                                                    tone={
+                                                        g.tipo_premio === 'bingo' ? 'gold' : 'success'
+                                                    }
+                                                >
+                                                    {g.tipo_premio.toUpperCase()}
+                                                </Badge>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => setDetalle(g)}
+                                                >
+                                                    Ver cartón
+                                                </Button>
+                                            </div>
+                                            <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">
+                                                Cartón{' '}
+                                                {g.numero_carton !== null
+                                                    ? `#${g.numero_carton}`
+                                                    : '(sin número)'}{' '}
+                                                · Orden{' '}
+                                                <span className="tabular-nums">{g.orden_bolilla}</span>
+                                            </p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                                                {fecha(g.timestamp)}
+                                            </p>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
                         )}
                     </GamePanel>
 

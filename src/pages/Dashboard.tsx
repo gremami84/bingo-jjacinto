@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState, Skeleton, SkeletonPanel } from '../components/ui';
+import { PageHeader, EmptyState, ErrorState, Skeleton, SkeletonPanel } from '../components/ui';
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
@@ -138,33 +138,27 @@ export function Dashboard() {
 
     return (
         <div className="space-y-6">
-            {/* Header de bienvenida */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                        Panel del Organizador
-                    </h1>
-                    <p className="text-slate-500 dark:text-slate-400 mt-1">
-                        Bienvenido,{' '}
-                        {user?.user_metadata?.full_name ||
-                            user?.email?.split('@')[0] ||
-                            'Organizador'}
-                        .
-                    </p>
-                </div>
-                {eventoActivo && (
-                    <div className="flex items-center gap-2 px-4 py-2 bg-primary/10 border border-primary/20 rounded-lg">
-                        <span className="text-xs font-medium text-primary uppercase tracking-wide">
-                            Evento Activo
-                        </span>
-                        <span className="font-semibold text-slate-900 dark:text-slate-100">
-                            {eventoActivo.nombre_evento}
-                        </span>
-                        <span className="text-slate-500 dark:text-slate-400">|</span>
-                        <span className="font-mono text-sm text-primary">{eventoActivo.serie}</span>
-                    </div>
-                )}
-            </div>
+            <PageHeader
+                title="Panel del organizador"
+                description={`Bienvenido, ${
+                    user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Organizador'
+                }.`}
+                actions={
+                    eventoActivo && (
+                        <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-3 py-1.5">
+                            <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-primary">
+                                Activo
+                            </span>
+                            <span className="max-w-[12rem] truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                {eventoActivo.nombre_evento}
+                            </span>
+                            <span className="font-mono text-xs text-primary">
+                                {eventoActivo.serie}
+                            </span>
+                        </div>
+                    )
+                }
+            />
 
             {/* Métricas principales */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
