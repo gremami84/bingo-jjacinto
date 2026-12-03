@@ -1,14 +1,20 @@
+/* ============================================================
+   Bingo Jacinto — estilos base y tokens (Sala de Bingo)
+   Una sola fuente de verdad: tokens + primitivas usadas por la app.
+   ============================================================ */
+
+/* La fuente va primero: @import debe preceder a cualquier otra regla. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Bangers&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Bangers&display=swap');
-
 /* ============================================================
-   CSS Custom Properties (Design Tokens)
+   Design tokens
    ============================================================ */
 :root {
-  /* Light mode (default) */
+  /* Superficies (claro) */
   --color-bg-primary: #FFFFFF;
   --color-bg-secondary: #F8FAFC;
   --color-bg-tertiary: #F1F5F9;
@@ -17,16 +23,19 @@
   --color-bg-hover: #F1F5F9;
   --color-bg-active: #E2E8F0;
 
+  /* Texto */
   --color-text-primary: #0F172A;
   --color-text-secondary: #334155;
   --color-text-tertiary: #64748B;
   --color-text-inverse: #FFFFFF;
   --color-text-muted: #94A3B8;
 
+  /* Bordes */
   --color-border-light: #E2E8F0;
   --color-border-medium: #CBD5E1;
   --color-border-dark: #94A3B8;
 
+  /* Marca */
   --color-primary: #4A90E2;
   --color-primary-hover: #357ABD;
   --color-primary-light: #DBEAFE;
@@ -37,13 +46,37 @@
   --color-gold-light: #FFC84D;
   --color-gold-bg: #FEF9E7;
 
+  /* Elevación */
   --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --shadow-card-hover: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --elev-1: var(--shadow-card);
+  --elev-2: var(--shadow-card-hover);
+  --elev-3: var(--shadow-lg);
 
+  /* Radios */
   --radius-card: 0.75rem;
   --radius-lg: 1rem;
+  --radius-control: 0.5rem;
 
+  /* Ritmo de espaciado (SaaS) */
+  --space-section: 1.5rem;
+  --space-panel: 1.25rem;
+  --gap-grid: 1rem;
+
+  /* Escala tipográfica fluida */
+  --text-h1: clamp(1.375rem, 2.2vw, 1.75rem);
+  --text-h2: clamp(1rem, 1.5vw, 1.125rem);
+  --text-caption: 0.75rem;
+  --text-micro: 0.6875rem;
+
+  /* Movimiento */
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 240ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Layout */
   --sidebar-width: 280px;
   --sidebar-collapsed: 72px;
   --header-height: 64px;
@@ -84,7 +117,7 @@
 }
 
 /* ============================================================
-   Base Styles
+   Base
    ============================================================ */
 * {
   box-sizing: border-box;
@@ -100,23 +133,20 @@ body {
   font-family: 'Inter', system-ui, sans-serif;
   background-color: var(--color-bg-primary);
   color: var(--color-text-primary);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
   line-height: 1.6;
 }
 
-/* Focus visible for accessibility */
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-/* Selection */
 ::selection {
   background-color: var(--color-primary);
   color: white;
 }
 
-/* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -135,60 +165,13 @@ body {
   background: var(--color-border-dark);
 }
 
-/* Firefox */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-medium) var(--color-bg-secondary);
 }
 
 /* ============================================================
-   Utility Classes
-   ============================================================ */
-
-/* Text gradients */
-.text-gradient-primary {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-gold));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.text-gradient-gold {
-  background: linear-gradient(135deg, var(--color-gold), var(--color-gold-light));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Glassmorphism */
-.glass {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.dark .glass {
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* Card base */
-.card {
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-card-hover);
-  border-color: var(--color-border-medium);
-}
-
-/* ============================================================
-   Primitivas de la plataforma de juegos (Sala de Bingo)
+   Primitivas de la plataforma
    ============================================================ */
 
 /* Superficies por elevación (siguen el tema claro/oscuro) */
@@ -200,23 +183,39 @@ body {
   background-color: var(--color-bg-tertiary);
 }
 
-/* Panel canónico: reemplaza la mezcla de card + bg + border */
+/* Panel canónico */
 .panel {
   background-color: var(--color-bg-card);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--elev-1);
 }
 
 .panel-hover:hover {
   border-color: var(--color-border-medium);
-  box-shadow: var(--shadow-card-hover);
+  box-shadow: var(--elev-2);
 }
 
-/* Foco consistente en toda la plataforma */
+/* Foco consistente */
 .focus-ring:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+/* Ritmo vertical de página */
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-section);
+}
+
+/* Label micro para métricas y tablas */
+.label-micro {
+  font-size: var(--text-micro);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
 }
 
 /* Números de bingo: identidad de sala + alineación tabular */
@@ -234,330 +233,12 @@ body {
   aspect-ratio: 1 / 1;
   border-radius: 0.375rem;
   font-variant-numeric: tabular-nums;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-
-/* Button base */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  font-weight: 500;
-  border-radius: 0.5rem;
-  transition: all 0.2s ease;
-  cursor: pointer;
-  border: none;
-  white-space: nowrap;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: var(--color-primary);
-  color: white;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.btn-secondary {
-  background: var(--color-secondary);
-  color: white;
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: var(--color-secondary-hover);
-}
-
-.btn-outline {
-  background: transparent;
-  border: 1px solid var(--color-border-medium);
-  color: var(--color-text-primary);
-}
-
-.btn-outline:hover:not(:disabled) {
-  background: var(--color-bg-hover);
-  border-color: var(--color-border-dark);
-}
-
-.btn-ghost {
-  background: transparent;
-  color: var(--color-text-primary);
-}
-
-.btn-ghost:hover:not(:disabled) {
-  background: var(--color-bg-hover);
-}
-
-.btn-sm {
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
-}
-
-.btn-md {
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-}
-
-.btn-lg {
-  padding: 0.75rem 1.5rem;
-  font-size: 1rem;
-}
-
-/* Input base */
-.input {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-border-medium);
-  border-radius: 0.5rem;
-  color: var(--color-text-primary);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-light);
-}
-
-.input::placeholder {
-  color: var(--color-text-muted);
-}
-
-.input:disabled {
-  background: var(--color-bg-tertiary);
-  cursor: not-allowed;
-  opacity: 0.7;
-}
-
-/* Badge */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  border-radius: 9999px;
-}
-
-.badge-primary {
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-}
-
-.dark .badge-primary {
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-}
-
-.badge-secondary {
-  background: var(--color-secondary-light);
-  color: var(--color-secondary);
-}
-
-.dark .badge-secondary {
-  background: var(--color-secondary-light);
-  color: var(--color-secondary);
-}
-
-.badge-success {
-  background: #D1FAE5;
-  color: #065F46;
-}
-
-.dark .badge-success {
-  background: #064E3B;
-  color: #A7F3D0;
-}
-
-.badge-warning {
-  background: var(--color-gold-bg);
-  color: #92400E;
-}
-
-.dark .badge-warning {
-  background: var(--color-gold-bg);
-  color: var(--color-gold-light);
-}
-
-.badge-gray {
-  background: var(--color-bg-tertiary);
-  color: var(--color-text-tertiary);
+  transition: background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
 }
 
 /* ============================================================
-   Bingo Card Specific Styles
-   ============================================================ */
-.bingo-card {
-  background: white;
-  border: 2px solid #1A1A2E;
-  border-radius: 0.5rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.dark .bingo-card {
-  background: #1E293B;
-  border-color: #F5A623;
-}
-
-.bingo-cell {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Bangers', cursive;
-  font-size: 1.125rem;
-  border: 1px solid #CBD5E1;
-  background: white;
-}
-
-.dark .bingo-cell {
-  border-color: #475569;
-  background: #0F172A;
-  color: #F8FAFC;
-}
-
-.bingo-cell.empty {
-  background: #F8FAFC;
-}
-
-.dark .bingo-cell.empty {
-  background: #1E293B;
-}
-
-.bingo-cell.marked {
-  background: var(--color-secondary);
-  color: white;
-  border-color: var(--color-secondary);
-  position: relative;
-}
-
-.bingo-cell.marked::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 150%;
-  height: 2px;
-  background: white;
-  transform: translate(-50%, -50%) rotate(-45deg);
-}
-
-.bingo-cell.linea {
-  background: var(--color-gold);
-  color: #1A1A2E;
-  border-color: var(--color-gold);
-  font-weight: 700;
-}
-
-.bingo-cell.bingo {
-  background: var(--color-secondary);
-  color: white;
-  border-color: var(--color-secondary);
-  animation: pulse 1s ease-in-out infinite;
-}
-
-/* ============================================================
-   Animation Classes (complementing Tailwind)
-   ============================================================ */
-@keyframes slideInRight {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideOutRight {
-  from {
-    transform: translateX(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fadeOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes scaleIn {
-  from {
-    transform: scale(0.95);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-@keyframes wiggle {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(3deg); }
-}
-
-.animate-slide-in-right {
-  animation: slideInRight 0.3s ease-out;
-}
-
-.animate-slide-out-right {
-  animation: slideOutRight 0.3s ease-in;
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.2s ease-out;
-}
-
-.animate-fade-out {
-  animation: fadeOut 0.2s ease-in;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.2s ease-out;
-}
-
-.animate-shimmer {
-  animation: shimmer 2s linear infinite;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.4),
-    transparent
-  );
-  background-size: 200% 100%;
-}
-
-.animate-wiggle {
-  animation: wiggle 1s ease-in-out infinite;
-}
-
-/* ============================================================
-   Alert Banner (for Línea/Bingo notifications)
+   Alertas de Línea / Bingo
    ============================================================ */
 .alert-banner {
   /* El posicionamiento y el apilado los resuelve el contenedor en AppLayout. */
@@ -566,7 +247,7 @@ body {
   max-width: 32rem;
   padding: 0.875rem 1.25rem;
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--elev-3);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -591,66 +272,23 @@ body {
   animation: slideOutRight 0.3s ease-in forwards;
 }
 
-/* ============================================================
-   Projection Mode (Smart TV)
-   ============================================================ */
-.projection-mode {
-  background: #0F172A !important;
-  color: #F8FAFC !important;
+@keyframes slideInRight {
+  0% { transform: translateX(100%); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
 }
 
-.projection-mode .bingo-cell {
-  border-color: var(--color-gold);
-  background: #1A1A2E;
-  color: var(--color-gold);
+@keyframes slideOutRight {
+  0% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
 }
 
-.projection-mode .bingo-cell.marked {
-  background: var(--color-gold);
-  color: #0F172A;
-}
-
-.projection-mode .bingo-cell.marked::after {
-  background: #0F172A;
-}
-
-.projection-mode .flashboard-cell {
-  border-color: var(--color-gold);
-  color: var(--color-gold);
-}
-
-.projection-mode .flashboard-cell.active {
-  background: var(--color-gold);
-  color: #0F172A;
-  box-shadow: 0 0 20px var(--color-gold);
-}
-
-.projection-mode .flashboard-cell.current {
-  animation: pulse 1s ease-in-out infinite;
-  box-shadow: 0 0 30px var(--color-secondary);
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
 }
 
 /* ============================================================
-   Print Styles (for PDF generation)
-   ============================================================ */
-@media print {
-  .no-print {
-    display: none !important;
-  }
-
-  .bingo-card {
-    box-shadow: none;
-    border: 2px solid #000;
-    page-break-inside: avoid;
-  }
-
-  .bingo-cell {
-    border: 1px solid #000;
-  }
-}
-
-/* ============================================================
-   Reduced Motion
+   Accesibilidad
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -663,9 +301,6 @@ body {
   }
 }
 
-/* ============================================================
-   High Contrast Mode Support
-   ============================================================ */
 @media (prefers-contrast: high) {
   :root {
     --color-border-light: currentColor;
@@ -673,229 +308,11 @@ body {
     --color-border-dark: currentColor;
   }
 
-  .card {
+  .panel {
     border-width: 2px;
   }
 
-  .btn {
-    border: 2px solid currentColor;
+  .alert-banner {
+    border-width: 3px;
   }
 }
-
-/* ============================================================
-   Component-specific utilities
-   ============================================================ */
-
-/* Sidebar transitions */
-.sidebar-transition {
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Header transition */
-.header-transition {
-  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Main content transition */
-.main-transition {
-  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Modal backdrop */
-.modal-backdrop {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-/* Tooltip */
-.tooltip {
-  position: relative;
-}
-
-.tooltip::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0.375rem 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  background: var(--color-text-primary);
-  color: var(--color-text-inverse);
-  border-radius: 0.375rem;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  transform: translateX(-50%) translateY(-4px);
-  z-index: 100;
-}
-
-.tooltip:hover::after {
-  opacity: 1;
-  transform: translateX(-50%) translateY(-8px);
-}
-
-/* Loading spinner */
-.spinner {
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 2px solid var(--color-border-medium);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* Empty state */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 3rem 1.5rem;
-  text-align: center;
-  color: var(--color-text-tertiary);
-}
-
-.empty-state-icon {
-  width: 4rem;
-  height: 4rem;
-  margin-bottom: 1rem;
-  opacity: 0.5;
-}
-
-/* Table styles */
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.data-table th,
-.data-table td {
-  padding: 0.75rem 1rem;
-  text-align: left;
-  border-bottom: 1px solid var(--color-border-light);
-}
-
-.data-table th {
-  font-weight: 600;
-  color: var(--color-text-tertiary);
-  background: var(--color-bg-secondary);
-  white-space: nowrap;
-}
-
-.data-table tr:hover td {
-  background: var(--color-bg-hover);
-}
-
-.data-table tr:last-child td {
-  border-bottom: none;
-}
-
-/* ============================================================
-   Bingo-specific: Flashboard
-   ============================================================ */
-.flashboard {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 4px;
-}
-
-.flashboard-cell {
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Bangers', cursive;
-  font-size: 1.25rem;
-  border: 2px solid var(--color-border-medium);
-  border-radius: 0.375rem;
-  background: var(--color-bg-card);
-  color: var(--color-text-primary);
-  transition: all 0.2s ease;
-}
-
-.flashboard-cell.active {
-  background: var(--color-gold);
-  border-color: var(--color-gold);
-  color: #1A1A2E;
-  box-shadow: 0 0 10px var(--color-gold);
-}
-
-.flashboard-cell.current {
-  background: var(--color-secondary);
-  border-color: var(--color-secondary);
-  color: white;
-  animation: pulse 1s ease-in-out infinite;
-  box-shadow: 0 0 20px var(--color-secondary);
-}
-
-/* Bolillero */
-.bolillero-ball {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #FFFFFF 0%, #F1F5F9 100%);
-  border: 3px solid var(--color-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Bangers', cursive;
-  font-size: 3.5rem;
-  color: var(--color-primary);
-  box-shadow:
-    0 10px 30px rgba(74, 144, 226, 0.3),
-    inset 0 -10px 20px rgba(0, 0, 0, 0.1);
-  position: relative;
-  overflow: hidden;
-}
-
-.bolillero-ball::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: linear-gradient(
-    45deg,
-    transparent 40%,
-    rgba(255, 255, 255, 0.3) 50%,
-    transparent 60%
-  );
-  transform: rotate(-45deg);
-  animation: shimmer 2s linear infinite;
-}
-
-.dark .bolillero-ball {
-  background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
-  border-color: var(--color-gold);
-  color: var(--color-gold);
-  box-shadow:
-    0 10px 30px rgba(245, 166, 35, 0.3),
-    inset 0 -10px 20px rgba(0, 0, 0, 0.3);
-}
-
-.bolillero-ball.extracting {
-  animation: extractBall 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes extractBall {
-  0% { transform: scale(1) rotate(0deg); }
-  20% { transform: scale(1.1) rotate(-5deg); }
-  40% { transform: scale(0.95) rotate(5deg); }
-  60% { transform: scale(1.05) rotate(-2deg); }
-  80% { transform: scale(0.98) rotate(2deg); }
-  100% { transform: scale(1) rotate(0deg); }
-}
-
-/* ============================================================
-   End of index.css
-   ============================================================ */

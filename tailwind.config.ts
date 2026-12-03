@@ -62,6 +62,11 @@ const config: Config = {
         ball: ['clamp(3rem, 11vmin, 9rem)', { lineHeight: '1', letterSpacing: '-0.02em' }],
         tile: ['clamp(0.65rem, 1.6vmin, 1.35rem)', { lineHeight: '1' }],
         num: ['clamp(0.8rem, 2.1vmin, 1.2rem)', { lineHeight: '1' }],
+        // Escala semántica SaaS
+        h1: ['var(--text-h1)', { lineHeight: '1.2', letterSpacing: '-0.01em' }],
+        h2: ['var(--text-h2)', { lineHeight: '1.3' }],
+        caption: ['var(--text-caption)', { lineHeight: '1.4' }],
+        micro: ['var(--text-micro)', { lineHeight: '1.3', letterSpacing: '0.06em' }],
       },
       minHeight: {
         touch: '2.75rem',
@@ -126,6 +131,15 @@ const config: Config = {
         'glow-gold': '0 0 20px rgb(245 166 35 / 0.5)',
         'glow-red': '0 0 20px rgb(208 2 27 / 0.5)',
         'glow-blue': '0 0 20px rgb(74 144 226 / 0.5)',
+        // Elevación semántica (sigue el tema)
+        'elev-1': 'var(--elev-1)',
+        'elev-2': 'var(--elev-2)',
+        'elev-3': 'var(--elev-3)',
+      },
+      transitionDuration: {
+        fast: 'var(--dur-fast)',
+        base: 'var(--dur-base)',
+        slow: 'var(--dur-slow)',
       },
       borderRadius: {
         'card': '0.75rem',
