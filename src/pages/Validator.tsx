@@ -243,13 +243,13 @@ export function ValidatorPage() {
         );
     }
 
-    const premioDisponible: TipoPremio | null = resultado
-        ? resultado.estado.bingo
-            ? 'bingo'
-            : resultado.estado.linea !== null
-              ? 'linea'
-              : null
-        : null;
+    // Premios que el cartón tiene disponibles (pueden ser línea y bingo a la vez).
+    const premiosDisponibles: TipoPremio[] = resultado
+        ? [
+              ...(resultado.estado.linea !== null ? (['linea'] as TipoPremio[]) : []),
+              ...(resultado.estado.bingo ? (['bingo'] as TipoPremio[]) : []),
+          ]
+        : [];
 
     return (
         <div className="w-full max-w-4xl mx-auto">
@@ -383,7 +383,12 @@ export function ValidatorPage() {
                                         matriz={resultado.matriz}
                                         qrCode={resultado.carton.codigo_qr ?? ''}
                                         serie={eventoActivo.serie}
+                                        marcados={bolillas}
                                     />
+                                    <p className="mt-2 text-center text-xs text-slate-500 dark:text-slate-400">
+                                        <span className="inline-block h-2 w-2 rounded-full bg-gold align-middle" />{' '}
+                                        Dorado = número sorteado
+                                    </p>
                                 </div>
 
                                 <div className="space-y-3">
@@ -427,17 +432,25 @@ export function ValidatorPage() {
                                         </div>
                                     )}
 
-                                    <Button
-                                        variant="gold"
-                                        onClick={() => {
-                                            if (!premioDisponible) return;
-                                            setTipoPremio(premioDisponible);
-                                            setMostrarGanadorModal(true);
-                                        }}
-                                        disabled={premioDisponible === null}
-                                    >
-                                        Marcar ganador
-                                    </Button>
+                                    <div className="flex flex-wrap gap-2">
+                                        {premiosDisponibles.map((premio) => (
+                                            <Button
+                                                key={premio}
+                                                variant={premio === 'bingo' ? 'gold' : 'secondary'}
+                                                onClick={() => {
+                                                    setTipoPremio(premio);
+                                                    setMostrarGanadorModal(true);
+                                                }}
+                                            >
+                                                {premio === 'bingo' ? 'Marcar BINGO' : 'Marcar LÍNEA'}
+                                            </Button>
+                                        ))}
+                                        {premiosDisponibles.length === 0 && (
+                                            <Button variant="outline" disabled>
+                                                Sin premios para cantar
+                                            </Button>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         </GamePanel>

@@ -46,8 +46,13 @@ function descargarCSV(nombreArchivo: string, filas: Array<Array<string | number>
     const enlace = document.createElement('a');
     enlace.href = url;
     enlace.download = nombreArchivo;
+    enlace.rel = 'noopener';
+
+    // Safari necesita el ancla en el DOM y el blob vivo al momento del click.
+    document.body.appendChild(enlace);
     enlace.click();
-    URL.revokeObjectURL(url);
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function fecha(ts: string | null): string {

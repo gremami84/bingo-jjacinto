@@ -44,6 +44,25 @@ export interface OpcionesReconocimiento {
     onProgreso?: Progreso;
 }
 
+const ETIQUETAS_MOTOR: Array<[RegExp, string]> = [
+    [/loading tesseract|loading core|tesseract core/i, 'Descargando motor OCR'],
+    [/loading language|traineddata|language data/i, 'Descargando modelo de idioma'],
+    [/initializing api|initializing tesseract|initializing/i, 'Inicializando motor'],
+    [/recognizing text/i, 'Reconociendo texto'],
+];
+
+/**
+ * Traduce el estado crudo de Tesseract a un mensaje en español, con porcentaje
+ * cuando el motor lo informa. Sirve para el feedback del primer uso (descarga).
+ */
+export function describirEstadoMotor(estado: string, avance = 0): string {
+    const etiqueta =
+        ETIQUETAS_MOTOR.find(([patron]) => patron.test(estado))?.[1] ?? estado;
+
+    const porcentaje = Math.round(Math.min(1, Math.max(0, avance)) * 100);
+    return porcentaje > 0 && porcentaje < 100 ? `${etiqueta}… ${porcentaje}%` : `${etiqueta}…`;
+}
+
 /**
  * Reconoce el cartón completo y devuelve las palabras con su caja y confianza.
  * Se usa el cartón entero (no celda por celda) porque es mucho más rápido y

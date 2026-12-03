@@ -48,18 +48,31 @@ const CELDA_ALTO = GRILLA_ALTO / GRILLA_FILAS;                   // 19.33 mm
 /** Convierte puntos tipográficos a milímetros (1 pt = 0.3528 mm). */
 const PT_A_MM = 0.3528;
 
+/** Cada cuántos cartones se cede el hilo para que la UI siga respondiendo. */
+const CARTONES_POR_CESION = 24;
+
+export interface OpcionesPDF {
+    /** Avance del render: cartones dibujados sobre el total. */
+    onProgreso?: (hechos: number, total: number) => void;
+}
+
 /**
  * Genera un PDF con las hojas de bingo en A4.
  * Cada hoja contiene hasta 6 cartones (2 columnas x 3 filas).
+ * Cede el hilo cada 24 cartones para no congelar la pestaña en lotes grandes.
  */
-export async function generarPDFBingo(hojas: Hoja[]): Promise<Blob> {
+export async function generarPDFBingo(hojas: Hoja[], opciones: OpcionesPDF = {}): Promise<Blob> {
     const doc = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
         format: 'a4',
     });
 
+    const total = hojas.reduce((suma, hoja) => suma + hoja.cartones.length, 0);
+    opciones.onProgreso?.(0, total);
+
     let cartonesDibujados = 0;
+    let desdeUltimaCesion = 0;
 
     for (const hoja of hojas) {
         for (const carton of hoja.cartones) {
@@ -79,9 +92,17 @@ export async function generarPDFBingo(hojas: Hoja[]): Promise<Blob> {
 
             dibujarCarton(doc, carton, x, y);
             cartonesDibujados++;
+            desdeUltimaCesion++;
+
+            if (desdeUltimaCesion >= CARTONES_POR_CESION && cartonesDibujados < total) {
+                desdeUltimaCesion = 0;
+                opciones.onProgreso?.(cartonesDibujados, total);
+                await new Promise<void>((resolver) => setTimeout(resolver, 0));
+            }
         }
     }
 
+    opciones.onProgreso?.(total, total);
     dibujarPiesDePagina(doc);
 
     return doc.output('blob');

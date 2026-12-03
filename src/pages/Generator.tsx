@@ -19,6 +19,9 @@ export function GeneratorPage() {
     const [mostrarReiniciarModal, setMostrarReiniciarModal] = React.useState(false);
     const [resumen, setResumen] = React.useState<ResultadoGeneracion | null>(null);
     const [avisoPdf, setAvisoPdf] = React.useState<string | null>(null);
+    const [pdfProgreso, setPdfProgreso] = React.useState<{ hechos: number; total: number } | null>(
+        null
+    );
 
     // Cargar los cartones del evento activo (antes no se cargaban al entrar).
     React.useEffect(() => {
@@ -92,13 +95,27 @@ export function GeneratorPage() {
             });
         }
 
-        const blob = await generarPDFBingo(hojas);
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `bingo-${eventoActivo.serie}-${new Date().toISOString().split('T')[0]}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
+        try {
+            setPdfProgreso({ hechos: 0, total: cartonesParaPdf.length });
+
+            const blob = await generarPDFBingo(hojas, {
+                onProgreso: (hechos, total) => setPdfProgreso({ hechos, total }),
+            });
+
+            const url = URL.createObjectURL(blob);
+            const enlace = document.createElement('a');
+            enlace.href = url;
+            enlace.download = `bingo-${eventoActivo.serie}-${new Date().toISOString().split('T')[0]}.pdf`;
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 0);
+        } catch (e) {
+            console.error('Error generando el PDF:', e);
+            setAvisoPdf('No se pudo generar el PDF. Probá con menos hojas.');
+        } finally {
+            setPdfProgreso(null);
+        }
     };
 
     const handleReiniciarSerie = () => {
@@ -198,11 +215,39 @@ export function GeneratorPage() {
                             <Button
                                 variant="secondary"
                                 onClick={handleExportar}
-                                disabled={cartones.length === 0}
+                                disabled={cartones.length === 0 || pdfProgreso !== null}
                             >
-                                Exportar PDF
+                                {pdfProgreso
+                                    ? `Generando… ${Math.round(
+                                          (pdfProgreso.hechos / Math.max(1, pdfProgreso.total)) * 100
+                                      )}%`
+                                    : 'Exportar PDF'}
                             </Button>
                         </div>
+
+                        {pdfProgreso && (
+                            <div className="mt-3">
+                                <div className="h-1.5 w-full overflow-hidden rounded bg-slate-200 dark:bg-slate-700">
+                                    <div
+                                        className="h-1.5 rounded bg-secondary transition-all"
+                                        style={{
+                                            width: `${Math.min(
+                                                100,
+                                                Math.round(
+                                                    (pdfProgreso.hechos /
+                                                        Math.max(1, pdfProgreso.total)) *
+                                                        100
+                                                )
+                                            )}%`,
+                                        }}
+                                    />
+                                </div>
+                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                    Dibujando {pdfProgreso.hechos.toLocaleString()} de{' '}
+                                    {pdfProgreso.total.toLocaleString()} cartones…
+                                </p>
+                            </div>
+                        )}
                     </GamePanel>
 
                     {/* Resumen real de la generación */}

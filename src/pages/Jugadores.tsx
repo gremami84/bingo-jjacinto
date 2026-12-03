@@ -38,6 +38,8 @@ export function JugadoresPage() {
     // Asignación / quita de cartón
     const [asignarA, setAsignarA] = React.useState<Jugador | null>(null);
     const [cartonElegido, setCartonElegido] = React.useState('');
+    const [busquedaCarton, setBusquedaCarton] = React.useState('');
+    const [errorAsignacion, setErrorAsignacion] = React.useState<string | null>(null);
     const [quitarA, setQuitarA] = React.useState<Jugador | null>(null);
 
     const cargar = React.useCallback(async () => {
@@ -176,12 +178,36 @@ export function JugadoresPage() {
     const abrirAsignacion = (jugador: Jugador) => {
         setAsignarA(jugador);
         setCartonElegido(jugador.carton_id ?? '');
+        setBusquedaCarton('');
+        setErrorAsignacion(null);
     };
 
     const confirmarAsignacion = async () => {
-        if (!asignarA || !cartonElegido) return;
+        if (!asignarA || !cartonElegido || !eventoActivo) return;
         setError(null);
+        setErrorAsignacion(null);
+
+        const numeroElegido = numeroPorCartonId.get(cartonElegido);
+
         try {
+            // Revalidación defensiva: el cartón pudo tomarlo otro operador
+            // después de abrir el modal (la tabla no tiene UNIQUE por evento).
+            const { data: ocupantes, error: errOcupantes } = await db('jugadores')
+                .select('id, nombre')
+                .eq('evento_id', eventoActivo.id)
+                .eq('carton_id', cartonElegido)
+                .neq('id', asignarA.id);
+
+            if (errOcupantes) throw errOcupantes;
+
+            const ocupante = ((ocupantes ?? []) as Array<{ id: string; nombre: string }>)[0];
+            if (ocupante) {
+                setErrorAsignacion(
+                    `El cartón #${numeroElegido ?? '?'} ya está asignado a ${ocupante.nombre}. Elegí otro.`
+                );
+                return;
+            }
+
             const { data, error: err } = await db('jugadores')
                 .update({ carton_id: cartonElegido })
                 .eq('id', asignarA.id)
@@ -196,7 +222,7 @@ export function JugadoresPage() {
             setCartonElegido('');
         } catch (e) {
             console.error('Error asignando cartón:', e);
-            setError('No se pudo asignar el cartón.');
+            setErrorAsignacion('No se pudo asignar el cartón. Intentá de nuevo.');
         }
     };
 
@@ -234,6 +260,14 @@ export function JugadoresPage() {
 
     const cartonAsignar = asignarA?.carton_id ? numeroPorCartonId.get(asignarA.carton_id) : undefined;
     const cartonQuitar = quitarA?.carton_id ? numeroPorCartonId.get(quitarA.carton_id) : undefined;
+
+    // Búsqueda numérica de cartones para asignar (evita un <select> de miles de opciones).
+    const textoCarton = busquedaCarton.trim();
+    const cartonesCoincidentes = textoCarton
+        ? cartones.filter((c) => String(c.numero_carton).includes(textoCarton))
+        : cartones;
+    const cartonesVisibles = cartonesCoincidentes.slice(0, 40);
+    const numeroElegido = cartonElegido ? numeroPorCartonId.get(cartonElegido) : undefined;
 
     return (
         <div className="w-full max-w-4xl mx-auto">
@@ -464,24 +498,91 @@ export function JugadoresPage() {
                                 : ''
                         }
                     >
-                        <select
-                            value={cartonElegido}
-                            onChange={(e) => setCartonElegido(e.target.value)}
-                            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800"
-                            aria-label="Cartón a asignar"
-                        >
-                            <option value="">— Elegir cartón —</option>
-                            {cartones.map((c) => {
-                                const dueno = ocupadoPor.get(c.id);
-                                const ocupadoPorOtro = dueno !== undefined && dueno.id !== asignarA?.id;
-                                return (
-                                    <option key={c.id} value={c.id} disabled={ocupadoPorOtro}>
-                                        Cartón #{c.numero_carton}
-                                        {ocupadoPorOtro ? ` (ocupado por ${dueno?.nombre})` : ''}
-                                    </option>
-                                );
-                            })}
-                        </select>
+                        <div className="space-y-3">
+                            <ClearableInput
+                                type="text"
+                                inputMode="numeric"
+                                placeholder="Buscar cartón por número…"
+                                value={busquedaCarton}
+                                onChange={(e) => setBusquedaCarton(e.target.value)}
+                                onClear={() => setBusquedaCarton('')}
+                                aria-label="Buscar cartón por número"
+                            />
+
+                            {/* Cartón elegido */}
+                            <div className="min-h-9">
+                                {cartonElegido ? (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
+                                        Cartón #{numeroElegido ?? '?'}
+                                        <button
+                                            type="button"
+                                            onClick={() => setCartonElegido('')}
+                                            className="ml-1 flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary/20"
+                                            aria-label="Quitar selección de cartón"
+                                        >
+                                            ✕
+                                        </button>
+                                    </span>
+                                ) : (
+                                    <span className="text-sm text-slate-500 dark:text-slate-400">
+                                        Ningún cartón seleccionado.
+                                    </span>
+                                )}
+                            </div>
+
+                            <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                                {cartonesVisibles.length === 0 ? (
+                                    <p className="p-3 text-sm text-slate-500 dark:text-slate-400">
+                                        No hay cartones que coincidan con “{textoCarton}”.
+                                    </p>
+                                ) : (
+                                    <ul className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                                        {cartonesVisibles.map((c) => {
+                                            const dueno = ocupadoPor.get(c.id);
+                                            const ocupadoPorOtro =
+                                                dueno !== undefined && dueno.id !== asignarA?.id;
+                                            const seleccionado = cartonElegido === c.id;
+
+                                            return (
+                                                <li key={c.id}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setCartonElegido(c.id)}
+                                                        disabled={ocupadoPorOtro}
+                                                        className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors ${
+                                                            seleccionado
+                                                                ? 'bg-primary/10 font-semibold text-primary'
+                                                                : 'hover:bg-slate-50 dark:hover:bg-slate-800'
+                                                        } disabled:cursor-not-allowed disabled:opacity-50`}
+                                                        aria-pressed={seleccionado}
+                                                    >
+                                                        <span>Cartón #{c.numero_carton}</span>
+                                                        {ocupadoPorOtro && (
+                                                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                                                                ocupado por {dueno?.nombre}
+                                                            </span>
+                                                        )}
+                                                    </button>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+                            </div>
+
+                            {cartonesCoincidentes.length > cartonesVisibles.length && (
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    Mostrando los primeros {cartonesVisibles.length} de{' '}
+                                    {cartonesCoincidentes.length}. Refiná la búsqueda por número.
+                                </p>
+                            )}
+
+                            {errorAsignacion && (
+                                <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
+                                    {errorAsignacion}
+                                </p>
+                            )}
+                        </div>
 
                         <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
                             {cartonElegido

@@ -12,7 +12,7 @@ import {
 } from '../lib/ocr/mapeo';
 import { binarizar, cargarImagenEnCanvas, perfilOscuro, recortarCanvas } from '../lib/ocr/preprocesado';
 import { esImagen, esPDF, rasterizarPDF } from '../lib/ocr/pdf';
-import { liberarWorker, reconocerPalabras } from '../lib/ocr/tesseract';
+import { liberarWorker, reconocerPalabras, describirEstadoMotor } from '../lib/ocr/tesseract';
 import { guardarCartonesOCR, siguienteNumeroCarton } from '../lib/ocr/persistencia';
 import { validarMatriz } from '../lib/math/matriz';
 import type {
@@ -63,6 +63,8 @@ interface UseOCRResultado {
     fase: FaseOCR;
     procesando: boolean;
     progreso: ProgresoOCR;
+    /** Estado del motor OCR (descarga del modelo, reconocimiento, etc.). */
+    motor: string | null;
     archivos: File[];
     cartones: CartonRevision[];
     numeroInicial: number;
@@ -88,6 +90,7 @@ interface UseOCRResultado {
 export function useOCR(eventoId: string | null): UseOCRResultado {
     const [fase, setFase] = useState<FaseOCR>('idle');
     const [progreso, setProgreso] = useState<ProgresoOCR>({ actual: 0, total: 0, detalle: '' });
+    const [motor, setMotor] = useState<string | null>(null);
     const [archivos, setArchivos] = useState<File[]>([]);
     const [cartones, setCartones] = useState<CartonRevision[]>([]);
     const [numeroInicial, setNumeroInicial] = useState(1);
@@ -121,6 +124,7 @@ export function useOCR(eventoId: string | null): UseOCRResultado {
         setCartones([]);
         setFase('idle');
         setProgreso({ actual: 0, total: 0, detalle: '' });
+        setMotor(null);
         setError(null);
         setMensaje(null);
         setResultado(null);
@@ -221,17 +225,27 @@ export function useOCR(eventoId: string | null): UseOCRResultado {
 
                     const recorte = recortarCanvas(hojaLista, rectangulos[r]);
 
-                    let palabras = await reconocerPalabras(recorte, { psm: '6' });
+                    let palabras = await reconocerPalabras(recorte, {
+                        psm: '6',
+                        onProgreso: (estado, avance) =>
+                            setMotor(describirEstadoMotor(estado, avance)),
+                    });
                     let mapeo = mapearPalabras(palabras, recorte.width, recorte.height);
 
                     // Fallback: si faltan celdas, se reintenta en modo disperso y se fusiona.
                     if (mapeo.asignadas < 15) {
-                        const extra = await reconocerPalabras(recorte, { psm: '11' });
+                        const extra = await reconocerPalabras(recorte, {
+                            psm: '11',
+                            onProgreso: (estado, avance) =>
+                                setMotor(describirEstadoMotor(estado, avance)),
+                        });
                         if (extra.length > 0) {
                             palabras = [...palabras, ...extra];
                             mapeo = mapearPalabras(palabras, recorte.width, recorte.height);
                         }
                     }
+
+                    setMotor(null);
 
                     const confianza = redondearConfianza(mapeo.celdas);
 
@@ -261,6 +275,7 @@ export function useOCR(eventoId: string | null): UseOCRResultado {
             );
         } catch (e) {
             console.error('Error en el flujo OCR:', e);
+            setMotor(null);
             setError(e instanceof Error ? e.message : 'Error inesperado procesando las hojas.');
             setFase('idle');
         }
@@ -380,6 +395,7 @@ export function useOCR(eventoId: string | null): UseOCRResultado {
         fase,
         procesando,
         progreso,
+        motor,
         archivos,
         cartones,
         numeroInicial,
