@@ -209,9 +209,14 @@ function EventoActivoSelector({ eventoActivo, eventos, onSelect }: EventoActivoS
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:border-primary/50 transition-colors min-w-[200px] max-w-[300px]"
+        className="flex w-[clamp(10rem,20vw,18rem)] min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 transition-colors hover:border-primary/50 dark:border-slate-700 dark:bg-slate-800"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-label={
+          eventoActivo
+            ? `Evento activo: ${eventoActivo.nombre_evento}, serie ${eventoActivo.serie}`
+            : 'Seleccionar evento activo'
+        }
       >
         <div className="flex-1 text-left truncate">
           {eventoActivo ? (
@@ -473,7 +478,7 @@ function Header({
 }) {
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-[50] flex h-16 items-center gap-2 border-b border-slate-200 bg-white/90 px-3 backdrop-blur-lg dark:border-slate-800 dark:bg-slate-950/80 sm:gap-3 sm:px-4
+      className={`fixed top-0 left-0 right-0 z-[50] flex h-16 min-w-0 items-center gap-2 border-b border-slate-200 bg-white/90 px-3 backdrop-blur-lg dark:border-slate-800 dark:bg-slate-950/80 sm:gap-3 sm:px-4
         lg:w-full
         ${collapsed ? 'lg:left-[72px] lg:w-[calc(100%-72px)]' : 'lg:left-[280px] lg:w-[calc(100%-280px)]'}`}
     >
@@ -502,7 +507,7 @@ function Header({
       <div className="hidden flex-1 lg:block" />
 
       {/* Evento Activo Selector */}
-      <div className="hidden lg:block">
+      <div className="hidden min-w-0 lg:block">
         <EventoActivoSelector
           eventoActivo={eventoActivo}
           eventos={eventos}
@@ -520,14 +525,16 @@ function Header({
         {isDark ? <SunIcon /> : <MoonIcon />}
       </button>
 
-      {/* Projection Mode Button */}
+      {/* Projection Mode Button — siempre visible; label solo cuando hay lugar */}
       <button
         onClick={onProjectionClick}
-        className="hidden min-h-touch items-center gap-2 rounded-lg bg-secondary px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-secondary-hover md:flex"
+        className="flex min-h-touch flex-none items-center gap-2 rounded-lg bg-secondary px-2.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-secondary-hover sm:px-3"
         aria-label="Abrir modo proyección Smart TV"
+        aria-keyshortcuts="p"
+        title="Proyección TV (P)"
       >
         <TVIcon />
-        <span className="hidden lg:inline">Proyección TV</span>
+        <span className="hidden xl:inline">Proyección TV</span>
       </button>
     </header>
   );
@@ -561,6 +568,29 @@ export function AppLayout({ children }: AppLayoutProps) {
   const handleProjectionClick = useCallback(() => {
     navigate('/sorteo?projection=true');
   }, [navigate]);
+
+  // Atajo "P" para abrir el modo proyección (ignora campos de texto y modificadores).
+  useEffect(() => {
+    const alPresionar = (e: KeyboardEvent) => {
+      if (e.key !== 'p' && e.key !== 'P') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const objetivo = e.target as HTMLElement | null;
+      const escribiendo =
+        !!objetivo &&
+        (objetivo.tagName === 'INPUT' ||
+          objetivo.tagName === 'TEXTAREA' ||
+          objetivo.tagName === 'SELECT' ||
+          objetivo.isContentEditable);
+      if (escribiendo) return;
+
+      e.preventDefault();
+      handleProjectionClick();
+    };
+
+    window.addEventListener('keydown', alPresionar);
+    return () => window.removeEventListener('keydown', alPresionar);
+  }, [handleProjectionClick]);
 
   // Detectar viewport móvil: el modo colapsado es solo de escritorio.
   const [esMovil, setEsMovil] = useState(

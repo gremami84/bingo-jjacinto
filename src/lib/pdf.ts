@@ -103,6 +103,8 @@ export async function generarPDFBingo(hojas: Hoja[], opciones: OpcionesPDF = {})
     }
 
     opciones.onProgreso?.(total, total);
+    const serieDocumento = hojas[0]?.cartones[0]?.serie ?? 'S/N';
+    dibujarCabecerasDePagina(doc, serieDocumento);
     dibujarPiesDePagina(doc);
 
     return doc.output('blob');
@@ -116,7 +118,14 @@ function dibujarCarton(doc: jsPDF, carton: CartonPagina, x: number, y: number): 
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(23, 23, 23);
     doc.setLineWidth(0.4);
-    doc.roundedRect(x, y, ANCHO_CARTON, ALTO_CARTON, 1.5, 1.5, 'S');
+    doc.roundedRect(x, y, ANCHO_CARTON, ALTO_CARTON, 1.5, 1.5, 'FD');
+
+    // --- Banda de encabezado (fondo suave) + hairline dorado ---
+    doc.setFillColor(247, 248, 250);
+    doc.rect(x + 0.6, y + 0.6, ANCHO_CARTON - 1.2, HEADER_ALTO - 0.6, 'F');
+    doc.setDrawColor(245, 166, 35);
+    doc.setLineWidth(0.5);
+    doc.line(x + 0.6, y + HEADER_ALTO, x + ANCHO_CARTON - 0.6, y + HEADER_ALTO);
 
     // --- Banda 1: encabezado (texto a la izquierda) ---
     const textoX = x + PADDING;
@@ -125,26 +134,29 @@ function dibujarCarton(doc: jsPDF, carton: CartonPagina, x: number, y: number): 
 
     doc.setTextColor(0, 0, 0);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(8.5);
+    doc.setCharSpace(0.18);
     doc.text(`CARTÓN N° ${carton.numero_carton}`, textoX, y + 7);
+    doc.setCharSpace(0);
 
     // Serie completa: se ajusta el tamaño de fuente hasta que entre, nunca se corta.
     const textoSerie = `SERIE ${carton.serie}`;
     doc.setFont('helvetica', 'normal');
-    const tamSerie = ajustarFuente(doc, textoSerie, textoAnchoMax, 6.5, 4.2);
+    const tamSerie = ajustarFuente(doc, textoSerie, textoAnchoMax, 6.2, 4.2);
     doc.setFontSize(tamSerie);
-    doc.setTextColor(55, 55, 55);
-    doc.text(textoSerie, textoX, y + 7 + tamSerie * PT_A_MM + 1.6);
+    doc.setTextColor(90, 96, 106);
+    doc.text(textoSerie, textoX, y + 7 + tamSerie * PT_A_MM + 1.7);
 
     // --- Banda 2: QR (columna derecha del encabezado) ---
     const qrX = x + ANCHO_CARTON - PADDING - QR_SIZE;
     const qrY = y + PADDING;
+    const QR_RADIO = 1.2;
 
     if (carton.codigo_qr) {
         doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(225, 225, 225);
-        doc.setLineWidth(0.2);
-        doc.rect(qrX, qrY, QR_SIZE, QR_SIZE, 'FD');
+        doc.setDrawColor(205, 205, 205);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(qrX, qrY, QR_SIZE, QR_SIZE, QR_RADIO, QR_RADIO, 'FD');
         try {
             doc.addImage(
                 carton.codigo_qr,
@@ -162,24 +174,34 @@ function dibujarCarton(doc: jsPDF, carton: CartonPagina, x: number, y: number): 
         }
     }
 
-    // --- Banda 3: grilla 3x9 ---
+    // --- Banda 3: grilla 3x9 (celdas redondeadas, como en pantalla) ---
     const grillaX = x + PADDING;
     const grillaY = y + HEADER_ALTO;
 
+    const GAP_CELDA = 0.4;
+    const RADIO_CELDA = 0.7;
+    const ANCHO_CELDA = CELDA_ANCHO - GAP_CELDA;
+    const ALTO_CELDA = CELDA_ALTO - GAP_CELDA;
+    const TAM_NUMERO = 10.5;
+
     for (let fila = 0; fila < GRILLA_FILAS; fila++) {
         for (let col = 0; col < GRILLA_COLS; col++) {
-            const celdaX = grillaX + col * CELDA_ANCHO;
-            const celdaY = grillaY + fila * CELDA_ALTO;
-
-            doc.setDrawColor(120, 120, 120);
-            doc.setLineWidth(0.25);
-            doc.rect(celdaX, celdaY, CELDA_ANCHO, CELDA_ALTO, 'S');
+            const celdaX = grillaX + col * CELDA_ANCHO + GAP_CELDA / 2;
+            const celdaY = grillaY + fila * CELDA_ALTO + GAP_CELDA / 2;
 
             const numero = carton.numeros[fila]?.[col];
-            if (numero === null || numero === undefined) continue;
+            const vacia = numero === null || numero === undefined;
+
+            // Vacías: tinte gris muy suave (igual que la pantalla); llenas: blanco.
+            doc.setFillColor(vacia ? 242 : 255, vacia ? 244 : 255, vacia ? 247 : 255);
+            doc.setDrawColor(182, 188, 198);
+            doc.setLineWidth(0.3);
+            doc.roundedRect(celdaX, celdaY, ANCHO_CELDA, ALTO_CELDA, RADIO_CELDA, RADIO_CELDA, 'FD');
+
+            if (vacia) continue;
 
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(11);
+            doc.setFontSize(TAM_NUMERO);
             doc.setTextColor(0, 0, 0);
 
             const texto = String(numero);
@@ -187,8 +209,8 @@ function dibujarCarton(doc: jsPDF, carton: CartonPagina, x: number, y: number): 
             const anchoTexto = doc.getTextWidth(texto);
             doc.text(
                 texto,
-                celdaX + (CELDA_ANCHO - anchoTexto) / 2,
-                celdaY + CELDA_ALTO / 2 + (11 * PT_A_MM) / 3
+                celdaX + (ANCHO_CELDA - anchoTexto) / 2,
+                celdaY + ALTO_CELDA / 2 + (TAM_NUMERO * PT_A_MM) / 3
             );
         }
     }
@@ -209,6 +231,34 @@ function dibujarCarton(doc: jsPDF, carton: CartonPagina, x: number, y: number): 
     const marca = 'BINGO JACINTO';
     doc.setFontSize(4.6);
     doc.text(marca, x + ANCHO_CARTON - PADDING, pieY, { align: 'right' });
+
+    // --- Marcas de corte discretas (fuera del marco, ayudan a recortar) ---
+    dibujarMarcasDeCorte(doc, x, y);
+}
+
+/** Marcas de corte de 2 mm separadas 1,2 mm de cada esquina del cartón. */
+function dibujarMarcasDeCorte(doc: jsPDF, x: number, y: number): void {
+    const separacion = 1.2;
+    const largo = 2;
+    const derecha = x + ANCHO_CARTON;
+    const abajo = y + ALTO_CARTON;
+
+    doc.setDrawColor(160, 160, 160);
+    doc.setLineWidth(0.15);
+
+    const esquinas: Array<[number, number, number, number]> = [
+        [x, y, -1, -1],
+        [derecha, y, 1, -1],
+        [x, abajo, -1, 1],
+        [derecha, abajo, 1, 1],
+    ];
+
+    for (const [cx, cy, sx, sy] of esquinas) {
+        // Segmento horizontal
+        doc.line(cx + sx * separacion, cy + sy * separacion, cx + sx * (separacion + largo), cy + sy * separacion);
+        // Segmento vertical
+        doc.line(cx + sx * separacion, cy + sy * separacion, cx + sx * separacion, cy + sy * (separacion + largo));
+    }
 }
 
 /**
@@ -249,6 +299,26 @@ function dibujarPiesDePagina(doc: jsPDF): void {
         doc.setFontSize(6);
         doc.setTextColor(140, 140, 140);
         doc.text(`Hoja ${pagina} de ${totalPaginas}`, 105, 293, { align: 'center' });
+    }
+}
+
+/** Cabecera de cada hoja: marca, serie y paginación (5,5-6 pt, gris suave). */
+function dibujarCabecerasDePagina(doc: jsPDF, serie: string): void {
+    const totalPaginas = doc.getNumberOfPages();
+    const titulo = `BINGO JACINTO · SERIE ${serie}`;
+
+    for (let pagina = 1; pagina <= totalPaginas; pagina++) {
+        doc.setPage(pagina);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6);
+        doc.setTextColor(90, 96, 106);
+        doc.text(titulo, MARGEN_IX, 7);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.5);
+        doc.setTextColor(150, 150, 150);
+        doc.text(`Hoja ${pagina} de ${totalPaginas}`, 200, 7, { align: 'right' });
     }
 }
 
