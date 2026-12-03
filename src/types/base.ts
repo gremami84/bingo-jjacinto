@@ -142,10 +142,16 @@ export interface Bolilla {
     timestamp: string;
 }
 
-export interface GanadorBD extends Ganador {
+/**
+ * Fila de la tabla `ganadores`.
+ * El esquema NO guarda `numero_carton`: se resuelve por JOIN con `cartones`.
+ */
+export interface GanadorBD {
     id: string;
     evento_id: string;
     carton_id: string;
+    tipo_premio: TipoPremio;
+    orden_bolilla: number;
     timestamp: string;
 }
 

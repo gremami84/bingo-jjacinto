@@ -1,286 +1,406 @@
-/** Hook de Sorteo con persistencia Supabase + localStorage - FASE 8 */
-import { useState, useEffect, useCallback } from 'react';
+/**
+ * Sorteo en vivo.
+ *
+ * - Fuente de verdad: tablas `sorteo_bolillas` y `ganadores` (RLS por organizador).
+ * - Persistencia local: solo el flag "en curso" (el historial NO se puede borrar
+ *   porque las políticas RLS no permiten DELETE sobre esas tablas).
+ * - Detección de premios: motor matemático de `src/lib/math/validator`
+ *   (línea = 5 números de una fila horizontal; bingo = los 15 del cartón).
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import type { GanadorBD } from '../types';
+import { parseMatrizCarton } from './cartones';
+import { evaluarCartonesContraSorteo } from './math/validator';
+import type { GanadorBD, MatrizCarton, NumeroBingo, TipoPremio } from '../types';
 
 const STORAGE_KEY = 'bingo-sorteo-en-vivo';
+const TOTAL_BOLILLAS = 90;
 
-// Tipo de estado del sorteo
+// ---------------------------------------------
+// Tipos
+// ---------------------------------------------
+
+/** Ganador listo para mostrar: resuelve `numero_carton` desde `cartones`. */
+export interface GanadorVista extends GanadorBD {
+    numero_carton: number | null;
+}
+
 export interface SorteoEstado {
-    bolillas: number[];
-    bolillaActual: number | null;
+    bolillas: NumeroBingo[];
+    bolillaActual: NumeroBingo | null;
     estaEnCurso: boolean;
-    ganadores: GanadorBD[];
-}
-
-// Helper db
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = (table: string): any => (supabase as any).from(table);
-
-// Cargar desde localStorage
-function cargarDesdeStorage(): SorteoEstado | null {
-    try {
-        const data = localStorage.getItem(STORAGE_KEY);
-        return data ? JSON.parse(data) : null;
-    } catch {
-        return null;
-    }
-}
-
-// Guardar en localStorage
-function guardarEnStorage(estado: SorteoEstado) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    ganadores: GanadorVista[];
 }
 
 interface UseSorteoProps {
     eventoId: string | null;
 }
 
+interface BolillaRow {
+    numero_bolilla: number;
+    orden_salida: number;
+}
+
+interface CartonRow {
+    id: string;
+    numero_carton: number;
+    matriz: unknown;
+}
+
+interface GanadorRow {
+    id: string;
+    evento_id: string;
+    carton_id: string;
+    tipo_premio: TipoPremio;
+    orden_bolilla: number;
+    timestamp: string;
+}
+
+interface CacheSorteo {
+    eventoId: string;
+    estaEnCurso: boolean;
+}
+
+interface NuevoGanador {
+    carton_id: string;
+    tipo_premio: TipoPremio;
+    orden_bolilla: number;
+}
+
+// ---------------------------------------------
+// Helpers
+// ---------------------------------------------
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const db = (table: string): any => (supabase as any).from(table);
+
+const ESTADO_VACIO: SorteoEstado = {
+    bolillas: [],
+    bolillaActual: null,
+    estaEnCurso: false,
+    ganadores: [],
+};
+
+function leerCache(eventoId: string): boolean | null {
+    try {
+        const crudo = localStorage.getItem(STORAGE_KEY);
+        if (!crudo) return null;
+        const cache = JSON.parse(crudo) as CacheSorteo;
+        return cache.eventoId === eventoId ? cache.estaEnCurso : null;
+    } catch {
+        return null;
+    }
+}
+
+function escribirCache(eventoId: string, estaEnCurso: boolean): void {
+    try {
+        const cache: CacheSorteo = { eventoId, estaEnCurso };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
+    } catch {
+        // localStorage puede fallar (modo privado / cuota); no es crítico.
+    }
+}
+
+/** Elige una bolilla al azar entre las que todavía no salieron. */
+function elegirBolilla(sorteadas: readonly NumeroBingo[]): NumeroBingo | null {
+    const salidas = new Set(sorteadas);
+    const libres: NumeroBingo[] = [];
+    for (let n = 1; n <= TOTAL_BOLILLAS; n += 1) {
+        if (!salidas.has(n)) libres.push(n);
+    }
+    if (libres.length === 0) return null;
+    return libres[Math.floor(Math.random() * libres.length)];
+}
+
+/** Traduce el error de Supabase a un mensaje accionable. */
+function mensajeDeError(error: { code?: string; message?: string } | null): string {
+    if (!error) return 'Error desconocido';
+    if (error.code === '23505') {
+        return 'Esa bolilla ya estaba registrada para este evento. Se recargó el estado.';
+    }
+    if (error.code === '42501' || error.message?.includes('row-level security')) {
+        return 'RLS rechazó la operación: el evento no pertenece a tu usuario.';
+    }
+    return error.message ?? 'No se pudo guardar la bolilla.';
+}
+
+// ---------------------------------------------
+// Hook
+// ---------------------------------------------
+
 export function useSorteo({ eventoId }: UseSorteoProps) {
-    const [estado, setEstado] = useState<SorteoEstado>({
-        bolillas: [],
-        bolillaActual: null,
-        estaEnCurso: false,
-        ganadores: []
-    });
+    const [estado, setEstado] = useState<SorteoEstado>(ESTADO_VACIO);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    // Cargar estado desde localStorage y Supabase al montar
-    useEffect(() => {
-        const cargarEstado = async () => {
-            if (!eventoId) {
-                setCargando(false);
-                return;
+    // Próximo `orden_salida` libre (evita chocar con unique_evento_orden).
+    const proximoOrdenRef = useRef(1);
+    // Evita dobles extracciones por doble click.
+    const sorteandoRef = useRef(false);
+
+    // --- Lecturas ---
+
+    const cargarBolillas = useCallback(async (id: string): Promise<BolillaRow[]> => {
+        const { data, error: err } = await db('sorteo_bolillas')
+            .select('numero_bolilla, orden_salida')
+            .eq('evento_id', id)
+            .order('orden_salida', { ascending: true });
+
+        if (err) {
+            console.error('Error cargando bolillas:', err);
+            return [];
+        }
+        return (data ?? []) as BolillaRow[];
+    }, []);
+
+    const cargarCartones = useCallback(async (id: string): Promise<CartonRow[]> => {
+        // Sin filtro `activo`: esa columna no existe en el esquema.
+        const { data, error: err } = await db('cartones')
+            .select('id, numero_carton, matriz')
+            .eq('evento_id', id)
+            .order('numero_carton', { ascending: true });
+
+        if (err) {
+            console.error('Error cargando cartones:', err);
+            return [];
+        }
+        return (data ?? []) as CartonRow[];
+    }, []);
+
+    const cargarGanadores = useCallback(
+        async (id: string, cartones: CartonRow[]): Promise<GanadorVista[]> => {
+            const { data, error: err } = await db('ganadores')
+                .select('*')
+                .eq('evento_id', id)
+                .order('orden_bolilla', { ascending: true });
+
+            if (err) {
+                console.error('Error cargando ganadores:', err);
+                return [];
             }
 
-            setCargando(true);
-            try {
-                // Primero cargar desde localStorage (respaldo)
-                const estadoLocal = cargarDesdeStorage();
-                
-                // Luego cargar desde Supabase
-                const { data: bolillasData, error: bolillasError } = await db('sorteo_bolillas')
-                    .select('*')
-                    .eq('evento_id', eventoId)
-                    .order('orden_salida', { ascending: true });
+            const numeroPorCarton = new Map(cartones.map((c) => [c.id, c.numero_carton]));
+            return ((data ?? []) as GanadorRow[]).map((g) => ({
+                ...g,
+                numero_carton: numeroPorCarton.get(g.carton_id) ?? null,
+            }));
+        },
+        []
+    );
 
-                if (!bolillasError && bolillasData) {
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const bolillasOrder = bolillasData.map((b: any) => b.bolilla);
-                    const bolillaActual = bolillasData.length > 0 
-                        ? bolillasData[bolillasData.length - 1].bolilla 
-                        : null;
-                    
-                    // Cargar ganadores
-                    const { data: ganadoresData } = await db('ganadores')
-                        .select('*')
-                        .eq('evento_id', eventoId);
-                    
-                    setEstado({
-                        bolillas: bolillasOrder,
-                        bolillaActual,
-                        estaEnCurso: true,
-                        ganadores: ganadoresData || []
-                    });
-                    
-                    // Sincronizar con localStorage
-                    guardarEnStorage({
-                        bolillas: bolillasOrder,
-                        bolillaActual,
-                        estaEnCurso: true,
-                        ganadores: ganadoresData || []
-                    });
-                } else if (estadoLocal) {
-                    // Fallback a localStorage si no hay datos en Supabase
-                    setEstado(estadoLocal);
-                }
+    // --- Recarga completa (DB -> estado) ---
+
+    const recargar = useCallback(async (): Promise<void> => {
+        if (!eventoId) {
+            setEstado(ESTADO_VACIO);
+            proximoOrdenRef.current = 1;
+            return;
+        }
+
+        const [bolillasRows, cartonesRows] = await Promise.all([
+            cargarBolillas(eventoId),
+            cargarCartones(eventoId),
+        ]);
+
+        const ganadores = await cargarGanadores(eventoId, cartonesRows);
+
+        const bolillas = bolillasRows.map((b) => b.numero_bolilla);
+        const ultimoOrden = bolillasRows.reduce(
+            (maximo, b) => Math.max(maximo, b.orden_salida),
+            0
+        );
+        proximoOrdenRef.current = ultimoOrden + 1;
+
+        // El flag local manda: permite "detener" sin borrar el historial.
+        const cache = leerCache(eventoId);
+        const estaEnCurso = cache ?? bolillas.length > 0;
+
+        setEstado({
+            bolillas,
+            bolillaActual: bolillas.length > 0 ? bolillas[bolillas.length - 1] : null,
+            estaEnCurso,
+            ganadores,
+        });
+    }, [eventoId, cargarBolillas, cargarCartones, cargarGanadores]);
+
+    useEffect(() => {
+        let cancelado = false;
+
+        const iniciar = async () => {
+            setCargando(true);
+            setError(null);
+            try {
+                await recargar();
             } catch (e) {
-                console.error('Error cargando estado sorteo:', e);
-                setError('Error al cargar el estado del sorteo');
+                console.error('Error cargando estado del sorteo:', e);
+                if (!cancelado) setError('No se pudo cargar el estado del sorteo.');
             } finally {
-                setCargando(false);
+                if (!cancelado) setCargando(false);
             }
         };
 
-        cargarEstado();
-    }, [eventoId]);
+        iniciar();
 
-    // Guardar en localStorage y limpiar en cada cambio
-    useEffect(() => {
-        guardarEnStorage(estado);
-    }, [estado]);
+        return () => {
+            cancelado = true;
+        };
+    }, [recargar]);
 
-    // Generar bolilla aleatoria sin repetir
-    const generarBolilla = useCallback(() => {
-        let bolilla = 0;
-        let intentos = 0;
-        while (estado.bolillas.includes(bolilla) && intentos < 100) {
-            bolilla = Math.floor(Math.random() * 90) + 1;
-            intentos++;
-        }
-        return bolilla;
-    }, [estado.bolillas]);
+    // --- Cruce de premios con el motor matemático ---
 
-    // Sortear nueva bolilla
-    const sortear = useCallback(async () => {
-        if (!eventoId || !estado.estaEnCurso) return null;
-        
-        const nuevaBolilla = generarBolilla();
-        const nuevoOrden = estado.bolillas.length + 1;
-        
-        try {
-            // Guardar en Supabase
-            const { error: insertError } = await db('sorteo_bolillas').insert({
-                evento_id: eventoId,
-                bolilla: nuevaBolilla,
-                orden_salida: nuevoOrden,
-                timestamp: new Date().toISOString()
-            });
+    const registrarGanadores = useCallback(
+        async (bolillas: readonly NumeroBingo[]): Promise<void> => {
+            if (!eventoId || bolillas.length === 0) return;
 
-            if (insertError) {
-                console.error('Error guardando bolilla:', insertError);
+            const filas = await cargarCartones(eventoId);
+
+            const cartones: Array<{ id: string; numero_carton: number; matriz: MatrizCarton }> = [];
+            for (const fila of filas) {
+                const matriz = parseMatrizCarton(fila.matriz);
+                if (matriz) {
+                    cartones.push({ id: fila.id, numero_carton: fila.numero_carton, matriz });
+                }
+            }
+            if (cartones.length === 0) return;
+
+            // El motor calcula línea (5 de una fila) y bingo (los 15) con el
+            // orden exacto de bolilla en que se completó cada premio.
+            const resultado = evaluarCartonesContraSorteo(
+                cartones.map(({ numero_carton, matriz }) => ({ numero_carton, matriz })),
+                bolillas
+            );
+            if (resultado.ganadores.length === 0) return;
+
+            const idPorNumero = new Map(cartones.map((c) => [c.numero_carton, c.id]));
+
+            const yaRegistrados = await db('ganadores')
+                .select('carton_id, tipo_premio')
+                .eq('evento_id', eventoId);
+
+            const existentes = new Set<string>(
+                ((yaRegistrados?.data ?? []) as Array<{ carton_id: string; tipo_premio: TipoPremio }>).map(
+                    (g) => `${g.carton_id}:${g.tipo_premio}`
+                )
+            );
+
+            const nuevos: NuevoGanador[] = [];
+            for (const ganador of resultado.ganadores) {
+                const cartonId = idPorNumero.get(ganador.numero_carton);
+                if (!cartonId) continue;
+                const clave = `${cartonId}:${ganador.tipo_premio}`;
+                if (existentes.has(clave)) continue;
+                existentes.add(clave);
+                nuevos.push({
+                    carton_id: cartonId,
+                    tipo_premio: ganador.tipo_premio,
+                    orden_bolilla: ganador.orden_bolilla,
+                });
+            }
+            if (nuevos.length === 0) return;
+
+            const { error: insertError } = await db('ganadores').insert(
+                nuevos.map((g) => ({ evento_id: eventoId, ...g }))
+            );
+
+            // 23505 = unique_ganador: otro operador ya lo registró, no es un fallo.
+            if (insertError && insertError.code !== '23505') {
+                console.error('Error guardando ganadores:', insertError);
+                setError('No se pudieron registrar los ganadores.');
+                return;
+            }
+
+            const ganadores = await cargarGanadores(eventoId, filas);
+            setEstado((prev) => ({ ...prev, ganadores }));
+        },
+        [eventoId, cargarCartones, cargarGanadores]
+    );
+
+    // --- Acciones ---
+
+    const sortear = useCallback(
+        async (numeroManual?: number): Promise<NumeroBingo | null> => {
+            if (!eventoId || !estado.estaEnCurso || sorteandoRef.current) return null;
+            if (estado.bolillas.length >= TOTAL_BOLILLAS) return null;
+
+            const bolilla = numeroManual ?? elegirBolilla(estado.bolillas);
+            if (bolilla === null) return null;
+
+            if (bolilla < 1 || bolilla > TOTAL_BOLILLAS) {
+                setError(`La bolilla debe estar entre 1 y ${TOTAL_BOLILLAS}.`);
+                return null;
+            }
+            if (estado.bolillas.includes(bolilla)) {
+                setError(`La bolilla ${bolilla} ya salió en este evento.`);
                 return null;
             }
 
-            // Actualizar estado local
-            const nuevoEstado: SorteoEstado = {
-                ...estado,
-                bolillas: [...estado.bolillas, nuevaBolilla],
-                bolillaActual: nuevaBolilla
-            };
-            
-            setEstado(nuevoEstado);
-            
-            // Cruzar contra cartones para detectar ganadores
-            await cruzarGanadores(nuevoEstado.bolillas, eventoId);
-            
-            return nuevaBolilla;
-        } catch (e) {
-            console.error('Error en sorteo:', e);
-            return null;
-        }
-    }, [estado, eventoId, generarBolilla]);
+            setError(null);
+            sorteandoRef.current = true;
 
-    // Función para cargar cartones del evento (se implementa con useEventos o directamente)
-    const cargarCartonesEvento = useCallback(async (id: string) => {
-        const { data, error } = await db('cartones')
-            .select('*')
-            .eq('evento_id', id)
-            .eq('activo', true);
-        
-        if (error) {
-            console.error('Error cargando cartones:', error);
-            return [];
-        }
-        
-        return data || [];
-    }, []);
+            try {
+                const orden = proximoOrdenRef.current;
 
-    // Cruce automático de ganadores
-    const cruzarGanadores = useCallback(async (
-        bolillasSorteadas: number[],
-        eventoId: string
-    ) => {
-        try {
-            const cartones = await cargarCartonesEvento(eventoId);
-            const nuevosGanadores: GanadorBD[] = [];
-            
-            for (const carton of cartones) {
-                // Verificar bingo (24 marcas)
-                const bolillasCarton = new Set(carton.bolillas || []);
-                const coincidencias = bolillasSorteadas.filter(b => bolillasCarton.has(b));
-                
-                // Bingo: 24 marcas exactas
-                if (coincidencias.length === 24) {
-                    const ganador: GanadorBD = {
-                        id: crypto.randomUUID(),
-                        evento_id: eventoId,
-                        carton_id: carton.id,
-                        numero_carton: carton.numero_carton,
-                        tipo_premio: 'bingo',
-                        orden_bolilla: bolillasSorteadas.length,
-                        timestamp: new Date().toISOString()
-                    };
-                    nuevosGanadores.push(ganador);
-                }
-                // Línea: 5 marcas en filas (simplificado)
-                else if (coincidencias.length >= 5 && coincidencias.length < 24) {
-                    // Verificar si ya existe como línea
-                    const existeLinea = estado.ganadores.some(g => 
-                        g.carton_id === carton.id && g.tipo_premio === 'linea'
-                    );
-                    
-                    if (!existeLinea) {
-                        const ganador: GanadorBD = {
-                            id: crypto.randomUUID(),
-                            evento_id: eventoId,
-                            carton_id: carton.id,
-                            numero_carton: carton.numero_carton,
-                            tipo_premio: 'linea',
-                            orden_bolilla: bolillasSorteadas.length,
-                            timestamp: new Date().toISOString()
-                        };
-                        nuevosGanadores.push(ganador);
-                    }
-                }
-            }
-            
-            // Guardar nuevos ganadores en Supabase
-            if (nuevosGanadores.length > 0) {
-                const { error: insertError } = await db('ganadores').insert(nuevosGanadores);
+                const { error: insertError } = await db('sorteo_bolillas').insert({
+                    evento_id: eventoId,
+                    numero_bolilla: bolilla,
+                    orden_salida: orden,
+                });
+
                 if (insertError) {
-                    console.error('Error guardando ganadores:', insertError);
-                    return;
+                    setError(mensajeDeError(insertError));
+                    // Resincronizar: puede haber otra pestaña sorteando.
+                    await recargar();
+                    return null;
                 }
-                
-                // Actualizar estado
-                setEstado(prev => ({
-                    ...prev,
-                    ganadores: [...prev.ganadores, ...nuevosGanadores]
-                }));
-            }
-        } catch (e) {
-            console.error('Error cruzando ganadores:', e);
-        }
-    }, [estado.ganadores, cargarCartonesEvento]);
 
-    // Iniciar sorteo
+                proximoOrdenRef.current = orden + 1;
+
+                const bolillas = [...estado.bolillas, bolilla];
+                setEstado((prev) => ({ ...prev, bolillas, bolillaActual: bolilla }));
+
+                await registrarGanadores(bolillas);
+                return bolilla;
+            } catch (e) {
+                console.error('Error en sorteo:', e);
+                setError('Error inesperado al sortear.');
+                return null;
+            } finally {
+                sorteandoRef.current = false;
+            }
+        },
+        [eventoId, estado.estaEnCurso, estado.bolillas, recargar, registrarGanadores]
+    );
+
     const iniciarSorteo = useCallback(() => {
         if (!eventoId) return;
-        
-        setEstado({
-            bolillas: [],
-            bolillaActual: null,
-            estaEnCurso: true,
-            ganadores: []
-        });
-        
-        localStorage.removeItem(STORAGE_KEY);
+        escribirCache(eventoId, true);
+        setError(null);
+        setEstado((prev) => ({ ...prev, estaEnCurso: true }));
     }, [eventoId]);
 
-    // Finalizar sorteo
-    const finalizarSorteo = useCallback(() => {
-        setEstado(prev => ({ ...prev, estaEnCurso: false }));
-    }, []);
-
-    // Reiniciar sorteo
-    const reiniciarSorteo = useCallback(async () => {
+    const detenerSorteo = useCallback(() => {
         if (!eventoId) return;
-        
-        // Limpiar Supabase
-        await db('sorteo_bolillas').delete().eq('evento_id', eventoId);
-        await db('ganadores').delete().eq('evento_id', eventoId);
-        
-        setEstado({
-            bolillas: [],
-            bolillaActual: null,
-            estaEnCurso: false,
-            ganadores: []
-        });
-        
-        localStorage.removeItem(STORAGE_KEY);
+        escribirCache(eventoId, false);
+        setEstado((prev) => ({ ...prev, estaEnCurso: false }));
     }, [eventoId]);
+
+    /**
+     * "Reiniciar" no borra el historial: RLS no permite DELETE sobre
+     * `sorteo_bolillas` ni `ganadores`. Detiene el sorteo y deja el panel limpio,
+     * conservando el registro inmutable para el historial y las auditorías.
+     */
+    const reiniciarSorteo = useCallback(() => {
+        if (!eventoId) return;
+        escribirCache(eventoId, false);
+        setError(null);
+        setEstado((prev) => ({
+            ...prev,
+            estaEnCurso: false,
+            bolillaActual: null,
+        }));
+    }, [eventoId]);
+
+    const limpiarError = useCallback(() => setError(null), []);
 
     return {
         estado,
@@ -288,8 +408,11 @@ export function useSorteo({ eventoId }: UseSorteoProps) {
         error,
         sortear,
         iniciarSorteo,
-        finalizarSorteo,
+        detenerSorteo,
         reiniciarSorteo,
-        bolillasRestantes: 90 - estado.bolillas.length
+        limpiarError,
+        recargar,
+        bolillasRestantes: TOTAL_BOLILLAS - estado.bolillas.length,
+        historialInmutable: true,
     };
 }
