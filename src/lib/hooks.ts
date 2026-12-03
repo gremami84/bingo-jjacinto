@@ -216,7 +216,7 @@ export function useCartones(): UseCartonesResult {
         } finally {
             setCargando(false);
         }
-    }, []);
+    }, [cargarPorEvento]);
 
     return {
         cartones,

@@ -8,7 +8,7 @@ import { EventsPage } from './pages/Events';
 import { GeneratorPage } from './pages/Generator';
 import { ValidatorPage } from './pages/Validator';
 import { SorteosPage } from './pages/Sorteos';
-import SorteoPage from './pages/Sorte';
+import SorteoPage from './pages/Sorteo';
 import JugadoresPage from './pages/Jugadores';
 import { AppLayoutProvider } from './components/AppLayout';
 
