@@ -194,7 +194,9 @@ function EventoActivoSelector({ eventoActivo, eventos, onSelect }: EventoActivoS
             <p className="text-sm text-slate-500 dark:text-slate-400">Seleccionar evento activo...</p>
           )}
         </div>
-        <ChevronRightIcon className={open ? 'rotate-90' : ''} />
+        <ChevronRightIcon
+          className={`h-5 w-5 flex-none text-slate-400 transition-transform ${open ? 'rotate-90' : ''}`}
+        />
       </button>
 
       {open && (
@@ -233,7 +235,7 @@ function EventoActivoSelector({ eventoActivo, eventos, onSelect }: EventoActivoS
                         Serie: {ev.serie} · {ev.estado}
                       </p>
                       {eventoActivo?.id === ev.id && (
-                        <CheckIcon className="inline-block ml-2 text-primary" />
+                        <CheckIcon className="ml-2 inline-block h-4 w-4 text-primary" />
                       )}
                     </button>
                   </li>
