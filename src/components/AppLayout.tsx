@@ -36,6 +36,39 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 // ============================================================
+// Etiqueta legible del cartón para los banners de alerta
+// ============================================================
+const etiquetasCarton = new Map<string, string>();
+
+/**
+ * `ganadores` no guarda el número de cartón, así que se resuelve por id.
+ * Cachea el resultado por sesión y cae al id corto si el cartón no existe.
+ */
+async function resolverEtiquetaCarton(cartonId: string | null | undefined): Promise<string> {
+  if (!cartonId) return 'Cartón desconocido';
+
+  const cacheado = etiquetasCarton.get(cartonId);
+  if (cacheado) return cacheado;
+
+  const respaldo = `Cartón #${cartonId.slice(0, 8)}`;
+
+  try {
+    const { data } = await supabase
+      .from('cartones')
+      .select('numero_carton')
+      .eq('id', cartonId)
+      .maybeSingle();
+
+    const numero = (data as { numero_carton?: number } | null)?.numero_carton;
+    const etiqueta = typeof numero === 'number' ? `Cartón #${numero}` : respaldo;
+    etiquetasCarton.set(cartonId, etiqueta);
+    return etiqueta;
+  } catch {
+    return respaldo;
+  }
+}
+
+// ============================================================
 // Iconos SVG inline (los exclusivos de este layout)
 // ============================================================
 function MenuIcon({ className = 'w-6 h-6' }: { className?: string }) {
@@ -579,16 +612,21 @@ export function AppLayout({ children }: AppLayoutProps) {
         },
         (payload) => {
           const ganador = payload.new as GanadorBD;
-          const tipo = ganador.tipo_premio as 'linea' | 'bingo';
-          const mensaje = `Cartón #${ganador.carton_id?.slice(0, 8) || 'N/A'} - ${tipo.toUpperCase()} en bolilla #${ganador.orden_bolilla}`;
-          const id = `${ganador.id}-${Date.now()}`;
+          const tipo: 'linea' | 'bingo' = ganador.tipo_premio === 'bingo' ? 'bingo' : 'linea';
 
-          setAlerts(prev => [...prev, { id, mensaje, tipo }]);
+          void (async () => {
+            // Número real del cartón (con caché y fallback al id corto).
+            const etiqueta = await resolverEtiquetaCarton(ganador.carton_id);
+            const mensaje = `${etiqueta} · ${tipo.toUpperCase()} en bolilla #${ganador.orden_bolilla}`;
+            const id = `${ganador.id}-${Date.now()}`;
 
-          // Auto-cerrar después de 8 segundos
-          setTimeout(() => {
-            setAlerts(prev => prev.filter(a => a.id !== id));
-          }, 8000);
+            setAlerts(prev => [...prev, { id, mensaje, tipo }]);
+
+            // Auto-cerrar después de 8 segundos
+            setTimeout(() => {
+              setAlerts(prev => prev.filter(a => a.id !== id));
+            }, 8000);
+          })();
         }
       )
       .subscribe();

@@ -130,9 +130,32 @@ interface UseCartonesResult {
     cartones: Carton[];
     cargando: boolean;
     error: string | null;
-    generarLote: (eventoId: string, hojas: number, borrarAnteriores?: boolean) => Promise<void>;
+    generarLote: (eventoId: string, hojas: number, borrarAnteriores?: boolean) => Promise<ResultadoGeneracion>;
     refrescar: (eventoId: string) => Promise<Carton[]>;
     cargarPorEvento: (eventoId: string) => Promise<Carton[]>;
+}
+
+/** Resumen real de una generación de cartones (insertados vs. fallidos). */
+export interface ResultadoGeneracion {
+    solicitados: number;
+    insertados: number;
+    fallidos: number;
+    /** Hasta 3 motivos únicos de fallo, ya normalizados. */
+    errores: string[];
+}
+
+/** Normaliza el error de PostgREST y lo agrega a la lista (máx. 3 únicos). */
+function acumularError(lista: string[], error: { code?: string; message?: string } | null): void {
+    if (!error || lista.length >= 3) return;
+
+    const texto =
+        error.code === '23505'
+            ? 'Cartón duplicado (mismo número o misma matriz ya registrada)'
+            : error.code === '42501'
+              ? 'RLS rechazó la inserción: el evento no te pertenece'
+              : (error.message ?? 'Error desconocido al insertar');
+
+    if (!lista.includes(texto)) lista.push(texto);
 }
 
 export function useCartones(): UseCartonesResult {
@@ -160,16 +183,24 @@ export function useCartones(): UseCartonesResult {
         }
     }, []);
 
-    const generarLote = React.useCallback(async (eventoId: string, hojas: number, borrarAnteriores = false): Promise<void> => {
+    const generarLote = React.useCallback(async (eventoId: string, hojas: number, borrarAnteriores = false): Promise<ResultadoGeneracion> => {
         const cartonesPorHoja = 6;
         const totalCartones = hojas * cartonesPorHoja;
-        
+
+        const resumen: ResultadoGeneracion = {
+            solicitados: totalCartones,
+            insertados: 0,
+            fallidos: 0,
+            errores: [],
+        };
+
         setCargando(true);
         setError(null);
 
         try {
             if (borrarAnteriores) {
-                await db('cartones').delete().eq('evento_id', eventoId);
+                const { error: errBorrar } = await db('cartones').delete().eq('evento_id', eventoId);
+                if (errBorrar) throw errBorrar;
             }
 
             // Calcular próximo número de cartón disponible
@@ -180,7 +211,8 @@ export function useCartones(): UseCartonesResult {
                     .eq('evento_id', eventoId)
                     .order('numero_carton', { ascending: false })
                     .limit(1);
-                if (!err && datosActuales && datosActuales.length) {
+                if (err) throw err;
+                if (datosActuales && datosActuales.length) {
                     proximoNumero = datosActuales[0].numero_carton + 1;
                 }
             }
@@ -202,17 +234,40 @@ export function useCartones(): UseCartonesResult {
                 confianza_ocr_porcentaje: null,
             }));
 
-            // Insertar en lotes de 100 para no saturar
+            // Insertar en lotes de 100 (más rápido) con rescate fila por fila si un lote falla.
             const tamañoLote = 100;
             for (let i = 0; i < inserts.length; i += tamañoLote) {
                 const batch = inserts.slice(i, i + tamañoLote);
-                await db('cartones').insert(batch);
+
+                const { error: errLote } = await db('cartones').insert(batch);
+                if (!errLote) {
+                    resumen.insertados += batch.length;
+                    continue;
+                }
+
+                // El INSERT por lote es atómico: si falla, se reintenta individualmente
+                // para no perder los cartones válidos del mismo lote.
+                for (const fila of batch) {
+                    const { error: errFila } = await db('cartones').insert(fila);
+                    if (errFila) {
+                        resumen.fallidos += 1;
+                        acumularError(resumen.errores, errFila);
+                    } else {
+                        resumen.insertados += 1;
+                    }
+                }
             }
 
             await cargarPorEvento(eventoId);
 
+            return resumen;
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Error generando cartones');
+            const mensaje = e instanceof Error ? e.message : 'Error generando cartones';
+            setError(mensaje);
+            // Lo que no se insertó antes del error también cuenta como fallido.
+            resumen.fallidos = Math.max(resumen.fallidos, resumen.solicitados - resumen.insertados);
+            acumularError(resumen.errores, { message: mensaje });
+            return resumen;
         } finally {
             setCargando(false);
         }

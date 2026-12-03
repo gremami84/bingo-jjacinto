@@ -92,6 +92,15 @@ export function ValidatorPage() {
         void cargarBolillas(eventoActivo.id);
     }, [eventoActivo?.id, cargarPorEvento, cargarBolillas]);
 
+    /** Recarga cartones y bolillas del evento activo (botón "Refrescar"). */
+    const refrescarTodo = React.useCallback(async () => {
+        if (!eventoActivo?.id) return;
+        await Promise.all([
+            cargarPorEvento(eventoActivo.id),
+            cargarBolillas(eventoActivo.id),
+        ]);
+    }, [eventoActivo?.id, cargarPorEvento, cargarBolillas]);
+
     // --- Búsqueda y evaluación ---
     const buscarPorTexto = React.useCallback(
         (tipo: 'numero' | 'qr', texto: string) => {
@@ -267,9 +276,10 @@ export function ValidatorPage() {
                             <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => void cargarBolillas(eventoActivo.id)}
+                                onClick={() => void refrescarTodo()}
+                                disabled={cargandoCartones || cargandoBolillas}
                             >
-                                Refrescar
+                                {cargandoCartones || cargandoBolillas ? 'Actualizando…' : 'Refrescar'}
                             </Button>
                         }
                     >

@@ -1,8 +1,9 @@
 /** Página del generador de cartones y vista previa estilo papel */
 import React from 'react';
-import { useCartones } from '../lib/hooks';
+import { useCartones, type ResultadoGeneracion } from '../lib/hooks';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { generarPDFBingo } from '../lib/pdf';
+import { parseMatrizCarton } from '../lib/cartones';
 import { Button, ClearableInput, Dialog } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import { GamePanel } from '../components/game/GamePanel';
@@ -16,6 +17,8 @@ export function GeneratorPage() {
     const [cantidadHojas, setCantidadHojas] = React.useState(1);
     const [reiniciarConfirmado, setReiniciarConfirmado] = React.useState(false);
     const [mostrarReiniciarModal, setMostrarReiniciarModal] = React.useState(false);
+    const [resumen, setResumen] = React.useState<ResultadoGeneracion | null>(null);
+    const [avisoPdf, setAvisoPdf] = React.useState<string | null>(null);
 
     // Cargar los cartones del evento activo (antes no se cargaban al entrar).
     React.useEffect(() => {
@@ -30,28 +33,54 @@ export function GeneratorPage() {
 
     const handleGenerar = async () => {
         if (!eventoActivo) return;
-        
-        if (reiniciarConfirmado) {
-            // Generar reemplazando cartones anteriores
-            await generarLote(eventoActivo.id, cantidadHojas, true);
-            setReiniciarConfirmado(false);
-        } else {
-            // Generar acumulando (default)
-            await generarLote(eventoActivo.id, cantidadHojas, false);
-        }
+
+        setResumen(null);
+        setAvisoPdf(null);
+
+        const resultado = reiniciarConfirmado
+            ? await generarLote(eventoActivo.id, cantidadHojas, true)
+            : await generarLote(eventoActivo.id, cantidadHojas, false);
+
+        if (reiniciarConfirmado) setReiniciarConfirmado(false);
+        setResumen(resultado);
     };
 
     const handleExportar = async () => {
         if (!eventoActivo || cartones.length === 0) return;
 
-        // Preparar datos para el PDF
-        const cartonesParaPdf: CartonPagina[] = cartones.map(c => ({
-            numero_carton: c.numero_carton,
-            numeros: c.matriz ? JSON.parse(c.matriz) : [],
-            codigo_qr: c.codigo_qr || '',
-            serie: eventoActivo.serie,
-            matriz_hash: c.matriz_hash,
-        }));
+        setAvisoPdf(null);
+
+        // Construir los cartones del PDF tolerando matrices guardadas como
+        // string JSON o como JSONB array (y descartando las inválidas).
+        const cartonesParaPdf: CartonPagina[] = [];
+        let omitidos = 0;
+
+        for (const carton of cartones) {
+            const matriz = parseMatrizCarton(carton.matriz);
+            if (!matriz) {
+                omitidos += 1;
+                continue;
+            }
+
+            cartonesParaPdf.push({
+                numero_carton: carton.numero_carton,
+                numeros: matriz.map((fila) => [...fila]),
+                codigo_qr: carton.codigo_qr || '',
+                serie: eventoActivo.serie,
+                matriz_hash: carton.matriz_hash,
+            });
+        }
+
+        if (cartonesParaPdf.length === 0) {
+            setAvisoPdf('No hay cartones con una matriz válida para exportar.');
+            return;
+        }
+
+        if (omitidos > 0) {
+            setAvisoPdf(
+                `${omitidos} cartón(es) se omitieron del PDF porque su matriz es inválida.`
+            );
+        }
 
         // Agrupar en hojas
         const hojas: Hoja[] = [];
@@ -176,6 +205,59 @@ export function GeneratorPage() {
                         </div>
                     </GamePanel>
 
+                    {/* Resumen real de la generación */}
+                    {resumen && (
+                        <div
+                            className={`mb-4 flex items-start justify-between gap-3 rounded-lg p-3 text-sm ${
+                                resumen.fallidos > 0
+                                    ? 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200'
+                                    : 'bg-green-50 text-green-800 dark:bg-green-900/30 dark:text-green-200'
+                            }`}
+                            role="status"
+                        >
+                            <div className="min-w-0">
+                                <p className="font-medium">
+                                    Se guardaron {resumen.insertados.toLocaleString()} de{' '}
+                                    {resumen.solicitados.toLocaleString()} cartones
+                                    {resumen.fallidos > 0
+                                        ? ` · ${resumen.fallidos.toLocaleString()} fallidos`
+                                        : ' · sin errores'}
+                                    .
+                                </p>
+                                {resumen.errores.length > 0 && (
+                                    <ul className="mt-1 list-inside list-disc text-xs">
+                                        {resumen.errores.map((motivo) => (
+                                            <li key={motivo}>{motivo}</li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setResumen(null)}
+                                className="flex h-8 w-8 flex-none items-center justify-center rounded-md hover:bg-black/10"
+                                aria-label="Cerrar resumen"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Aviso de exportación (matrices inválidas omitidas) */}
+                    {avisoPdf && (
+                        <div className="mb-4 flex items-start justify-between gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                            <p className="min-w-0">{avisoPdf}</p>
+                            <button
+                                type="button"
+                                onClick={() => setAvisoPdf(null)}
+                                className="flex h-8 w-8 flex-none items-center justify-center rounded-md hover:bg-black/10"
+                                aria-label="Cerrar aviso"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    )}
+
                     {/* Mensajes de error */}
                     {error && (
                         <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
@@ -190,15 +272,19 @@ export function GeneratorPage() {
                             description={`Total: ${totalCartones.toLocaleString()} cartones · Serie: ${eventoActivo.serie}`}
                         >
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-                                {cartones.slice(-3).map(c => (
-                                    <CartonPreview
-                                        key={c.id ?? c.numero_carton}
-                                        numero={c.numero_carton}
-                                        matriz={c.matriz ? JSON.parse(c.matriz) : []}
-                                        qrCode={c.codigo_qr || ''}
-                                        serie={eventoActivo.serie}
-                                    />
-                                ))}
+                                {cartones.slice(-3).map(c => {
+                                    const matriz = parseMatrizCarton(c.matriz);
+                                    if (!matriz) return null;
+                                    return (
+                                        <CartonPreview
+                                            key={c.id ?? c.numero_carton}
+                                            numero={c.numero_carton}
+                                            matriz={matriz}
+                                            qrCode={c.codigo_qr || ''}
+                                            serie={eventoActivo.serie}
+                                        />
+                                    );
+                                })}
                             </div>
                         </GamePanel>
                     )}
