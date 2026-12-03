@@ -5,6 +5,8 @@ import { useEventoActivo } from '../hooks/useEventoActivo';
 import { generarPDFBingo } from '../lib/pdf';
 import { Button, ClearableInput, Dialog } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
+import { GamePanel } from '../components/game/GamePanel';
+import { StatTile } from '../components/game/StatTile';
 import type { CartonPagina, Hoja } from '../types';
 
 export function GeneratorPage() {
@@ -112,37 +114,34 @@ export function GeneratorPage() {
             ) : (
                 <>
                     {/* Header de evento y estadísticas */}
-                    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 mb-6">
-                        <div className="grid md:grid-cols-2 gap-6">
-                            <div>
-                                <p className="text-sm text-slate-500 dark:text-slate-400">Evento activo</p>
-                                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                                    {eventoActivo.nombre_evento}
-                                </h2>
-                                <p className="text-sm text-slate-500 dark:text-slate-400">
-                                    Serie: <span className="font-mono">{eventoActivo.serie}</span> | Estado: {eventoActivo.estado}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-sm text-slate-500 dark:text-slate-400">Cartones generados</p>
-                                <h2 className="text-3xl font-bold text-primary">
-                                    {totalCartones.toLocaleString()}
-                                </h2>
-                                <p className="text-sm text-slate-500 dark:text-slate-400">
-                                    {totalHojasCalculado} hojas A4 listas
-                                </p>
-                            </div>
+                    <GamePanel
+                        className="mb-4 sm:mb-6"
+                        title={`${eventoActivo.nombre_evento} · Serie ${eventoActivo.serie}`}
+                        description={`Estado: ${eventoActivo.estado}`}
+                    >
+                        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                            <StatTile
+                                label="Cartones generados"
+                                value={totalCartones}
+                                tono="primary"
+                            />
+                            <StatTile
+                                label="Hojas A4 listas"
+                                value={totalHojasCalculado}
+                                tono="gold"
+                            />
                         </div>
-                    </div>
+                    </GamePanel>
 
                     {/* Formulario de generación */}
-                    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 mb-6">
-                        <h3 className="font-semibold mb-4 text-slate-900 dark:text-slate-100">
-                            Generar nuevos cartones
-                        </h3>
-                        <div className="flex items-end gap-4">
-                            <div className="flex-1">
-                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
+                    <GamePanel
+                        className="mb-4 sm:mb-6"
+                        title="Generar nuevos cartones"
+                        description="Se suman a los existentes (o se reemplazan al reiniciar la serie)"
+                    >
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                            <div className="w-full sm:max-w-xs">
+                                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
                                     Cantidad de hojas (1-2000)
                                 </label>
                                 <ClearableInput
@@ -151,53 +150,46 @@ export function GeneratorPage() {
                                     max={2000}
                                     value={cantidadHojas}
                                     onChange={e => setCantidadHojas(Number(e.target.value))}
+                                    onClear={() => setCantidadHojas(1)}
+                                    aria-label="Cantidad de hojas a generar"
                                 />
                             </div>
                         </div>
-                        <div className="mt-4 flex gap-2">
-                            <Button 
-                                variant="default" 
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            <Button
+                                variant="default"
                                 onClick={handleGenerar}
                                 disabled={eventoActivo.estado !== 'activo'}
                             >
                                 Generar
                             </Button>
-                            <Button 
-                                variant="outline" 
-                                onClick={handleReiniciarSerie}
-                            >
+                            <Button variant="outline" onClick={handleReiniciarSerie}>
                                 Reiniciar Serie
                             </Button>
-                            <Button 
-                                variant="secondary" 
+                            <Button
+                                variant="secondary"
                                 onClick={handleExportar}
                                 disabled={cartones.length === 0}
                             >
                                 Exportar PDF
                             </Button>
                         </div>
-                    </div>
+                    </GamePanel>
 
                     {/* Mensajes de error */}
                     {error && (
-                        <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg dark:bg-red-900/30 dark:text-red-300">
+                        <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
                             {error}
                         </div>
                     )}
 
                     {/* Vista previa estilo papel - solo cuando se genera algo */}
                     {cartones.length > 0 && (
-                        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                            <div className="flex items-center justify-between mb-4">
-                                <h3 className="font-semibold text-slate-900 dark:text-slate-100">
-                                    Vista previa del cartón
-                                </h3>
-                                <div className="text-xs text-slate-500 dark:text-slate-400">
-                                    Total: {totalCartones.toLocaleString()} cartones • Serie: {eventoActivo.serie}
-                                </div>
-                            </div>
-                            
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <GamePanel
+                            title="Vista previa del cartón"
+                            description={`Total: ${totalCartones.toLocaleString()} cartones · Serie: ${eventoActivo.serie}`}
+                        >
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
                                 {cartones.slice(-3).map(c => (
                                     <CartonPreview
                                         key={c.id ?? c.numero_carton}
@@ -208,7 +200,7 @@ export function GeneratorPage() {
                                     />
                                 ))}
                             </div>
-                        </div>
+                        </GamePanel>
                     )}
                 </>
             )}

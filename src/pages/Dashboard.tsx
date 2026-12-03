@@ -10,6 +10,8 @@ import {
     ValidatorIcon,
     PlayersIcon,
 } from '../components/icons';
+import { GamePanel } from '../components/game/GamePanel';
+import { StatTile } from '../components/game/StatTile';
 
 // Helper para mantener contexto de this
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -134,78 +136,78 @@ export function Dashboard() {
             </div>
 
             {/* Métricas principales */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-                <MetricCard
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
+                <StatTile
                     label="Total Eventos"
                     value={stats.totalEventos}
-                    icon={<EventIcon className="w-6 h-6" />}
-                    color="primary"
+                    icon={<EventIcon className="h-5 w-5" />}
+                    tono="primary"
                     href="/eventos"
                 />
-                <MetricCard
+                <StatTile
                     label="Eventos Activos"
                     value={stats.eventosActivos}
-                    icon={<ActiveIcon />}
-                    color="success"
+                    icon={<ActiveIcon className="h-5 w-5" />}
+                    tono="success"
                     href="/eventos"
                 />
-                <MetricCard
-                    label="Cartones Generados"
+                <StatTile
+                    label="Cartones"
                     value={stats.totalCartones}
-                    icon={<CartonIcon />}
-                    color="gold"
+                    icon={<CartonIcon className="h-5 w-5" />}
+                    tono="gold"
                     href="/generador"
                 />
-                <MetricCard
-                    label="Bolillas Sorteadas"
+                <StatTile
+                    label="Bolillas"
                     value={stats.bolillasSorteadas}
-                    icon={<BallIcon />}
-                    color="secondary"
+                    icon={<BallIcon className="h-5 w-5" />}
+                    tono="secondary"
                     href="/sorteo"
                 />
-                <MetricCard
-                    label="Líneas Cantadas"
+                <StatTile
+                    label="Líneas"
                     value={stats.ganadoresLinea}
-                    icon={<LineIcon />}
-                    color="warning"
+                    icon={<LineIcon className="h-5 w-5" />}
+                    tono="warning"
                     href="/historial"
                 />
-                <MetricCard
-                    label="Bingos Cantados"
+                <StatTile
+                    label="Bingos"
                     value={stats.ganadoresBingo}
-                    icon={<BingoIcon />}
-                    color="danger"
+                    icon={<BingoIcon className="h-5 w-5" />}
+                    tono="danger"
                     href="/historial"
                 />
             </div>
 
             {/* Accesos rápidos */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                 <QuickActionCard
                     title="Gestionar Eventos"
                     description="Crear, editar, activar o eliminar eventos de bingo"
-                    icon={<EventIcon className="w-6 h-6" />}
+                    icon={<EventIcon className="w-5 h-5" />}
                     href="/eventos"
                     color="primary"
                 />
                 <QuickActionCard
                     title="Generar Cartones"
                     description="Crear series de cartones 90 bolas y exportar PDF A4"
-                    icon={<GeneratorIcon className="w-6 h-6" />}
+                    icon={<GeneratorIcon className="w-5 h-5" />}
                     href="/generador"
                     color="gold"
                 />
                 <QuickActionCard
                     title="Sorteo en Vivo"
                     description="Bolillero virtual, detección automática de ganadores, modo proyección TV"
-                    icon={<SorteoIcon className="w-6 h-6" />}
+                    icon={<SorteoIcon className="w-5 h-5" />}
                     href="/sorteo"
                     color="secondary"
                 />
                 <QuickActionCard
                     title="Validar Cartones"
                     description="Verificar cartones por número o QR, ver aciertos y faltantes"
-                    icon={<ValidatorIcon className="w-6 h-6" />}
+                    icon={<ValidatorIcon className="w-5 h-5" />}
                     href="/validador"
                     color="info"
                 />
@@ -213,47 +215,46 @@ export function Dashboard() {
 
             {/* Evento activo - acciones contextuales */}
             {eventoActivo && (
-                <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
-                    <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
-                        <ActiveIcon className="w-5 h-5 text-green-500" />
-                        Acciones para: {eventoActivo.nombre_evento} ({eventoActivo.serie})
-                    </h2>
-                    <div className="flex flex-wrap gap-3">
+                <GamePanel
+                    title={`Acciones para: ${eventoActivo.nombre_evento} (${eventoActivo.serie})`}
+                    description="Atajos del evento activo"
+                >
+                    <div className="flex flex-wrap gap-2">
                         <Link
                             to="/generador"
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-gold text-slate-900 rounded-lg font-medium hover:bg-gold-light transition-colors"
+                            className="inline-flex min-h-touch items-center gap-2 rounded-lg bg-gold px-4 py-2 font-medium text-slate-900 transition-colors hover:bg-gold-light"
                         >
-                            <GeneratorIcon className="w-4 h-4" />
+                            <GeneratorIcon className="h-4 w-4" />
                             Generar cartones
                         </Link>
                         <Link
                             to="/sorteo"
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-secondary text-white rounded-lg font-medium hover:bg-secondary-hover transition-colors"
+                            className="inline-flex min-h-touch items-center gap-2 rounded-lg bg-secondary px-4 py-2 font-medium text-white transition-colors hover:bg-secondary-hover"
                         >
-                            <SorteoIcon className="w-4 h-4" />
+                            <SorteoIcon className="h-4 w-4" />
                             Iniciar sorteo
                         </Link>
                         <Link
                             to="/validador"
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover transition-colors"
+                            className="inline-flex min-h-touch items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary-hover"
                         >
-                            <ValidatorIcon className="w-4 h-4" />
+                            <ValidatorIcon className="h-4 w-4" />
                             Validar cartones
                         </Link>
                         <Link
                             to="/jugadores"
-                            className="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded-lg font-medium hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                            className="inline-flex min-h-touch items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
-                            <PlayersIcon className="w-4 h-4" />
+                            <PlayersIcon className="h-4 w-4" />
                             Gestionar jugadores
                         </Link>
                     </div>
-                </div>
+                </GamePanel>
             )}
 
             {/* Sin evento activo, pero hay eventos */}
             {!eventoActivo && eventos.length > 0 && (
-                <div className="bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-800 rounded-xl p-6">
+                <div className="rounded-xl border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-900/30 sm:p-6">
                     <div className="flex items-start gap-3">
                         <svg
                             className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-0.5 flex-shrink-0"
@@ -289,7 +290,7 @@ export function Dashboard() {
 
             {/* Sin eventos */}
             {!eventoActivo && eventos.length === 0 && (
-                <div className="bg-white dark:bg-slate-800 rounded-xl p-12 text-center border border-slate-200 dark:border-slate-700">
+                <div className="panel p-6 text-center sm:p-10">
                     <EventIcon className="w-16 h-16 mx-auto text-slate-300 dark:text-slate-600 mb-4" />
                     <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">
                         No tenés eventos creados
@@ -314,59 +315,6 @@ export function Dashboard() {
 // Componentes auxiliares del Dashboard
 // ============================================================
 
-interface MetricCardProps {
-    label: string;
-    value: number;
-    icon: React.ReactNode;
-    color: 'primary' | 'success' | 'gold' | 'secondary' | 'warning' | 'danger' | 'info';
-    href?: string;
-}
-
-function MetricCard({ label, value, icon, color, href }: MetricCardProps) {
-    const colorClasses = {
-        primary: 'bg-primary/10 border-primary/20 text-primary',
-        success: 'bg-green-500/10 border-green-500/20 text-green-600 dark:text-green-400',
-        gold: 'bg-gold/10 border-gold/20 text-yellow-600 dark:text-yellow-400',
-        secondary: 'bg-secondary/10 border-secondary/20 text-secondary',
-        warning: 'bg-orange-500/10 border-orange-500/20 text-orange-600 dark:text-orange-400',
-        danger: 'bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400',
-        info: 'bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400',
-    };
-
-    const bgClasses = {
-        primary: 'bg-primary',
-        success: 'bg-green-500',
-        gold: 'bg-gold',
-        secondary: 'bg-secondary',
-        warning: 'bg-orange-500',
-        danger: 'bg-red-500',
-        info: 'bg-blue-500',
-    };
-
-    const contenido = (
-        <div
-            className={`card p-5 hover:shadow-card-hover transition-all duration-300 border-l-4 ${colorClasses[color]}`}
-        >
-            <div className="flex items-start justify-between">
-                <div>
-                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
-                    <p className="text-3xl font-bold mt-1">{value.toLocaleString()}</p>
-                </div>
-                <div className={`p-3 rounded-xl ${bgClasses[color]} text-white`}>{icon}</div>
-            </div>
-        </div>
-    );
-
-    if (href) {
-        return (
-            <Link to={href} className="block h-full">
-                {contenido}
-            </Link>
-        );
-    }
-
-    return <div className="h-full">{contenido}</div>;
-}
 
 interface QuickActionCardProps {
     title: string;
@@ -394,29 +342,30 @@ function QuickActionCard({ title, description, icon, href, color }: QuickActionC
     return (
         <Link
             to={href}
-            className={`card p-6 hover:shadow-card-hover transition-all duration-300 border-l-4 ${colorClasses[color]} group`}
+            className={`panel panel-hover group flex items-start gap-3 border-l-4 p-4 ${colorClasses[color]} sm:gap-4 sm:p-5`}
         >
-            <div className="flex items-start gap-4">
-                <div
-                    className={`p-3 rounded-xl ${iconBgClasses[color]} group-hover:scale-110 transition-transform`}
-                >
-                    {icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-primary transition-colors">
-                        {title}
-                    </h3>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{description}</p>
-                </div>
-                <svg
-                    className="w-5 h-5 text-slate-400 group-hover:text-primary transition-colors flex-shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                </svg>
+            <div
+                className={`flex h-10 w-10 flex-none items-center justify-center rounded-lg ${iconBgClasses[color]} transition-transform group-hover:scale-105`}
+            >
+                {icon}
             </div>
+            <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold text-slate-900 transition-colors group-hover:text-primary dark:text-slate-100 sm:text-base">
+                    {title}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+                    {description}
+                </p>
+            </div>
+            <svg
+                className="h-5 w-5 flex-none text-slate-400 transition-colors group-hover:text-primary"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+            >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+            </svg>
         </Link>
     );
 }

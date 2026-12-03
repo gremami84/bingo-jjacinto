@@ -93,7 +93,7 @@ export function EventsPage() {
 
     return (
         <div className="w-full max-w-4xl mx-auto">
-            <div className="flex items-center justify-between mb-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Mis Eventos</h1>
                 <Button variant="primary" onClick={() => setMostrarFormulario(true)}>
                     Nuevo Evento
@@ -126,11 +126,11 @@ export function EventsPage() {
                     {eventos.map(evento => {
                         const isEditing = editandoEvento?.id === evento.id;
                         return (
-                            <div key={evento.id} className="bg-white dark:bg-slate-800 rounded-lg p-4 shadow-sm border border-slate-200 dark:border-slate-700">
+                            <div key={evento.id} className="panel p-4">
                                 {isEditing ? (
                                     // Modo edición inline
                                     <div className="space-y-3">
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
                                             <ClearableInput
                                                 placeholder="Nombre del evento"
                                                 value={editandoEvento.nombre}
@@ -143,7 +143,7 @@ export function EventsPage() {
                                                 value={editandoEvento.serie}
                                                 onChange={(e) => setEditandoEvento(prev => prev ? { ...prev, serie: e.target.value } : null)}
                                                 onClear={() => setEditandoEvento(prev => prev ? { ...prev, serie: '' } : null)}
-                                                className="w-48"
+                                                className="w-full sm:w-48"
                                             />
                                             <Button variant="primary" size="sm" onClick={() => handleEditar(editandoEvento)}>
                                                 Guardar
@@ -183,7 +183,7 @@ export function EventsPage() {
                                             <select
                                                 value={evento.estado}
                                                 onChange={(e) => handleCambiarEstado(evento.id, e.target.value as EstadoEvento)}
-                                                className="text-sm border border-slate-300 rounded px-2 py-1 dark:border-slate-600 bg-white dark:bg-slate-800"
+                                                className="min-h-9 rounded border border-slate-300 bg-white px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800"
                                                 aria-label="Cambiar estado"
                                             >
                                                 <option value="borrador">Borrador</option>

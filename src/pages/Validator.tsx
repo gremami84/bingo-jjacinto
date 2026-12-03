@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabaseClient';
 import { Button, ClearableInput, Dialog } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
 import { ScannerQR } from '../components/ScannerQR';
+import { GamePanel } from '../components/game/GamePanel';
 import { parseMatrizCarton } from '../lib/cartones';
 import { tieneLinea, tieneBingo, obtenerFaltantes, evaluarCartonesContraSorteo } from '../lib/math/validator';
 import type { Carton, EstadoCarton, MatrizCarton, NumeroBingo, TipoPremio } from '../types';
@@ -259,11 +260,10 @@ export function ValidatorPage() {
             ) : (
                 <div className="space-y-6">
                     {/* Bolillas reales del sorteo */}
-                    <section className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                            <h2 className="font-semibold text-slate-900 dark:text-slate-100">
-                                Sorteo en curso ({bolillas.length}/90)
-                            </h2>
+                    <GamePanel
+                        title={`Sorteo en curso (${bolillas.length}/90)`}
+                        description="Bolillas reales registradas para el evento activo"
+                        actions={
                             <Button
                                 variant="outline"
                                 size="sm"
@@ -271,8 +271,8 @@ export function ValidatorPage() {
                             >
                                 Refrescar
                             </Button>
-                        </div>
-
+                        }
+                    >
                         {bolillas.length === 0 ? (
                             <p className="text-sm text-slate-500 dark:text-slate-400">
                                 El evento todavía no tiene bolillas. Iniciá el sorteo en{' '}
@@ -282,26 +282,22 @@ export function ValidatorPage() {
                                 .
                             </p>
                         ) : (
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap gap-1.5 sm:gap-2">
                                 {bolillas.map((numero, indice) => (
                                     <span
                                         key={`${numero}-${indice}`}
-                                        className="bg-primary text-white px-2.5 py-1 rounded-full text-sm font-medium tabular-nums"
+                                        className="num-bingo rounded-full bg-primary px-2.5 py-1 text-sm font-medium text-white"
                                     >
                                         {numero.toString().padStart(2, '0')}
                                     </span>
                                 ))}
                             </div>
                         )}
-                    </section>
+                    </GamePanel>
 
                     {/* Buscador */}
-                    <section className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                        <h2 className="font-semibold mb-4 text-slate-900 dark:text-slate-100">
-                            Buscar cartón
-                        </h2>
-
-                        <div className="flex gap-2 mb-4">
+                    <GamePanel title="Buscar cartón" description="Por número o por contenido del QR">
+                        <div className="mb-4 flex flex-wrap gap-2">
                             <button
                                 onClick={() => setBusquedaTipo('numero')}
                                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
@@ -365,16 +361,12 @@ export function ValidatorPage() {
                                 {errorMsg}
                             </p>
                         )}
-                    </section>
+                    </GamePanel>
 
                     {/* Resultado */}
                     {resultado && (
-                        <section className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                            <h2 className="font-semibold mb-4 text-slate-900 dark:text-slate-100">
-                                Resultado de la validación
-                            </h2>
-
-                            <div className="grid gap-6 md:grid-cols-2">
+                        <GamePanel title="Resultado de la validación">
+                            <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
                                 <div className="rounded-lg bg-slate-50 dark:bg-slate-900 p-4">
                                     <CartonPreview
                                         numero={resultado.carton.numero_carton}
@@ -438,7 +430,7 @@ export function ValidatorPage() {
                                     </Button>
                                 </div>
                             </div>
-                        </section>
+                        </GamePanel>
                     )}
                 </div>
             )}

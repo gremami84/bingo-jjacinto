@@ -4,6 +4,8 @@ import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
 import { Button, Dialog } from '../components/ui';
 import { CartonPreview } from '../components/CartonPreview';
+import { GamePanel } from '../components/game/GamePanel';
+import { StatTile } from '../components/game/StatTile';
 import { parseMatrizCarton } from '../lib/cartones';
 import type { TipoPremio } from '../types';
 
@@ -200,73 +202,56 @@ export function SorteosPage() {
                     )}
 
                     {/* Estadísticas del evento */}
-                    <section className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                        <h2 className="font-semibold mb-4 text-slate-900 dark:text-slate-100">
-                            {nombreEvento} · Serie {serie}
-                        </h2>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-4">
-                                <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Bolillas</p>
-                                <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                                    {bolillas.length}
-                                </p>
-                            </div>
-                            <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-4">
-                                <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Líneas</p>
-                                <p className="text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">
-                                    {linea}
-                                </p>
-                            </div>
-                            <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-4">
-                                <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Bingos</p>
-                                <p className="text-2xl font-bold text-gold tabular-nums">{bingos}</p>
-                            </div>
-                            <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-4">
-                                <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Cartones</p>
-                                <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                                    {cartones.length}
-                                </p>
-                            </div>
+                    <GamePanel
+                        title={`${nombreEvento} · Serie ${serie}`}
+                        description="Resumen del sorteo del evento activo"
+                        actions={
+                            <>
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={exportarGanadores}
+                                    disabled={ganadores.length === 0}
+                                >
+                                    Exportar ganadores
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={exportarBolillas}
+                                    disabled={bolillas.length === 0}
+                                >
+                                    Exportar bolillas
+                                </Button>
+                            </>
+                        }
+                    >
+                        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+                            <StatTile label="Bolillas" value={bolillas.length} tono="primary" />
+                            <StatTile label="Líneas" value={linea} tono="success" />
+                            <StatTile label="Bingos" value={bingos} tono="gold" />
+                            <StatTile label="Cartones" value={cartones.length} tono="neutral" />
                         </div>
-
-                        <div className="mt-4 flex flex-wrap gap-2">
-                            <Button
-                                variant="secondary"
-                                onClick={exportarGanadores}
-                                disabled={ganadores.length === 0}
-                            >
-                                Exportar ganadores (CSV)
-                            </Button>
-                            <Button
-                                variant="outline"
-                                onClick={exportarBolillas}
-                                disabled={bolillas.length === 0}
-                            >
-                                Exportar bolillas (CSV)
-                            </Button>
-                        </div>
-                    </section>
+                    </GamePanel>
 
                     {/* Ganadores */}
-                    <section className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                        <h2 className="font-semibold mb-4 text-slate-900 dark:text-slate-100">
-                            Ganadores ({ganadores.length})
-                        </h2>
-
+                    <GamePanel title={`Ganadores (${ganadores.length})`}>
                         {ganadores.length === 0 ? (
-                            <p className="text-center py-6 text-slate-500 dark:text-slate-400">
+                            <p className="py-6 text-center text-slate-500 dark:text-slate-400">
                                 Todavía no hay líneas ni bingos registrados.
                             </p>
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
+                            <div className="-mx-1 overflow-x-auto px-1">
+                                <table className="w-full min-w-[30rem] text-sm">
                                     <thead>
-                                        <tr className="text-left text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                                        <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
                                             <th className="py-2 pr-3 font-medium">Premio</th>
                                             <th className="py-2 pr-3 font-medium">Cartón</th>
                                             <th className="py-2 pr-3 font-medium">Orden</th>
-                                            <th className="py-2 pr-3 font-medium">Fecha</th>
-                                            <th className="py-2 font-medium text-right">Detalle</th>
+                                            <th className="hidden py-2 pr-3 font-medium sm:table-cell">
+                                                Fecha
+                                            </th>
+                                            <th className="py-2 text-right font-medium">Detalle</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -294,7 +279,7 @@ export function SorteosPage() {
                                                 <td className="py-2 pr-3 tabular-nums text-slate-700 dark:text-slate-200">
                                                     {g.orden_bolilla}
                                                 </td>
-                                                <td className="py-2 pr-3 text-slate-500 dark:text-slate-400">
+                                                <td className="hidden py-2 pr-3 text-slate-500 dark:text-slate-400 sm:table-cell">
                                                     {fecha(g.timestamp)}
                                                 </td>
                                                 <td className="py-2 text-right">
@@ -312,23 +297,20 @@ export function SorteosPage() {
                                 </table>
                             </div>
                         )}
-                    </section>
+                    </GamePanel>
 
                     {/* Bolillas */}
-                    <section className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                        <h2 className="font-semibold mb-4 text-slate-900 dark:text-slate-100">
-                            Bolillas sorteadas ({bolillas.length})
-                        </h2>
+                    <GamePanel title={`Bolillas sorteadas (${bolillas.length})`}>
                         {bolillas.length === 0 ? (
-                            <p className="text-center py-6 text-slate-500 dark:text-slate-400">
+                            <p className="py-6 text-center text-slate-500 dark:text-slate-400">
                                 Este evento todavía no tiene bolillas sorteadas.
                             </p>
                         ) : (
-                            <ol className="flex flex-wrap gap-2">
+                            <ol className="flex flex-wrap gap-1.5 sm:gap-2">
                                 {bolillas.map((b) => (
                                     <li
                                         key={b.numero_bolilla}
-                                        className="px-2.5 py-1 rounded-full bg-primary text-white text-sm font-medium tabular-nums"
+                                        className="num-bingo rounded-full bg-primary px-2.5 py-1 text-sm font-medium text-white"
                                         title={`Orden ${b.orden_salida} · ${fecha(b.timestamp)}`}
                                     >
                                         {b.numero_bolilla.toString().padStart(2, '0')}
@@ -336,7 +318,7 @@ export function SorteosPage() {
                                 ))}
                             </ol>
                         )}
-                    </section>
+                    </GamePanel>
                 </div>
             )}
 

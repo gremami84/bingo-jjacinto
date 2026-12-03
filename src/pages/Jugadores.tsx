@@ -3,6 +3,7 @@ import React from 'react';
 import { useEventoActivo } from '../hooks/useEventoActivo';
 import { supabase } from '../lib/supabaseClient';
 import { Button, ClearableInput, Dialog } from '../components/ui';
+import { GamePanel } from '../components/game/GamePanel';
 import type { Jugador } from '../types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -258,33 +259,29 @@ export function JugadoresPage() {
                     )}
 
                     {/* Encabezado + buscador */}
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                                {eventoActivo.nombre_evento}
-                            </h2>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">
-                                Serie {eventoActivo.serie} · {jugadores.length} jugadores · {cartones.length} cartones
-                            </p>
+                    <GamePanel
+                        title={eventoActivo.nombre_evento}
+                        description={`Serie ${eventoActivo.serie} · ${jugadores.length} jugadores · ${cartones.length} cartones`}
+                        actions={
+                            <Button variant="primary" onClick={() => setMostrarModalCrear(true)}>
+                                Nuevo jugador
+                            </Button>
+                        }
+                    >
+                        <div className="w-full sm:max-w-md">
+                            <ClearableInput
+                                placeholder="Buscar por nombre, contacto o n° de cartón"
+                                value={busqueda}
+                                onChange={(e) => setBusqueda(e.target.value)}
+                                onClear={() => setBusqueda('')}
+                                aria-label="Buscar jugadores"
+                            />
                         </div>
-                        <Button variant="primary" onClick={() => setMostrarModalCrear(true)}>
-                            Nuevo jugador
-                        </Button>
-                    </div>
-
-                    <div className="max-w-md">
-                        <ClearableInput
-                            placeholder="Buscar por nombre, contacto o n° de cartón"
-                            value={busqueda}
-                            onChange={(e) => setBusqueda(e.target.value)}
-                            onClear={() => setBusqueda('')}
-                            aria-label="Buscar jugadores"
-                        />
-                    </div>
+                    </GamePanel>
 
                     {/* Lista */}
                     {jugadores.length === 0 ? (
-                        <div className="text-center py-12 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <div className="panel p-6 text-center sm:p-10">
                             <p className="text-slate-500 dark:text-slate-400 mb-4">
                                 No hay jugadores registrados en este evento.
                             </p>
@@ -306,7 +303,7 @@ export function JugadoresPage() {
                                 return (
                                     <div
                                         key={jugador.id}
-                                        className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-sm border border-slate-200 dark:border-slate-700"
+                                        className="panel p-4"
                                     >
                                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                             <div className="min-w-0">

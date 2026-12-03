@@ -4,6 +4,7 @@ import { useOCR } from '../hooks/useOCR';
 import { Button, ClearableInput } from '../components/ui';
 import { GrillaEditable } from '../components/ocr/GrillaEditable';
 import { SemaforoConfianza } from '../components/ocr/SemaforoConfianza';
+import { GamePanel } from '../components/game/GamePanel';
 
 function ControlRango({
     etiqueta,
@@ -72,17 +73,10 @@ export function CargaPage() {
             ) : (
                 <>
                     {/* ---------- N1: carga ---------- */}
-                    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                        <h2 className="mb-1 font-semibold text-slate-900 dark:text-slate-100">
-                            1 · Cargar hojas
-                        </h2>
-                        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-                            Imágenes (JPG/PNG/WebP) o PDF de hasta 8 páginas. Evento:{' '}
-                            <span className="font-medium text-slate-700 dark:text-slate-200">
-                                {eventoActivo.nombre_evento} · {eventoActivo.serie}
-                            </span>
-                        </p>
-
+                    <GamePanel
+                        title="1 · Cargar hojas"
+                        description={`Imágenes (JPG/PNG/WebP) o PDF de hasta 8 páginas · ${eventoActivo.nombre_evento} (${eventoActivo.serie})`}
+                    >
                         <input
                             type="file"
                             accept="image/*,application/pdf"
@@ -203,20 +197,14 @@ export function CargaPage() {
                                 {ocr.mensaje}
                             </p>
                         )}
-                    </section>
+                    </GamePanel>
 
                     {/* ---------- N2/N3: revisión ---------- */}
                     {ocr.cartones.length > 0 && (
-                        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                            <h2 className="mb-1 font-semibold text-slate-900 dark:text-slate-100">
-                                2 · Revisar ({ocr.cartones.length})
-                            </h2>
-                            <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-                                Borde <span className="text-green-600 dark:text-green-400">verde</span> ≥ 85 %,
-                                <span className="text-yellow-600 dark:text-yellow-400"> amarillo</span> 65–84 %,
-                                <span className="text-red-600 dark:text-red-400"> rojo</span> &lt; 65 %. Las
-                                celdas editadas a mano quedan al 100 %.
-                            </p>
+                        <GamePanel
+                            title={`2 · Revisar (${ocr.cartones.length})`}
+                            description="Verde ≥ 85 %, amarillo 65–84 %, rojo menor a 65 %. Las celdas editadas a mano quedan al 100 %."
+                        >
 
                             <div className="grid gap-4 md:grid-cols-2">
                                 {ocr.cartones.map((carton) => (
@@ -278,19 +266,15 @@ export function CargaPage() {
                                     </div>
                                 ))}
                             </div>
-                        </section>
+                        </GamePanel>
                     )}
 
                     {/* ---------- N4: guardar ---------- */}
                     {ocr.cartones.length > 0 && (
-                        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                            <h2 className="mb-1 font-semibold text-slate-900 dark:text-slate-100">
-                                3 · Guardar
-                            </h2>
-                            <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-                                Se agregan al evento sin borrar los cartones existentes. La numeración
-                                arranca en {ocr.numeroInicial} (podés cambiarla).
-                            </p>
+                        <GamePanel
+                            title="3 · Guardar"
+                            description={`Se agregan al evento sin borrar los existentes. La numeración arranca en ${ocr.numeroInicial} (podés cambiarla).`}
+                        >
 
                             <div className="flex flex-wrap items-end gap-3">
                                 <div className="w-40">
@@ -345,7 +329,7 @@ export function CargaPage() {
                                     </Button>
                                 </div>
                             )}
-                        </section>
+                        </GamePanel>
                     )}
                 </>
             )}
